@@ -79,12 +79,12 @@ export default async function ProtectedPage() {
   }
 
   // Helper function to format Bitcoin amounts
-  const formatBitcoin = (amount) => {
+  const formatBitcoin = (amount: number) => {
     return amount.toFixed(8);
   };
 
   // Helper function to format USD amounts
-  const formatUSD = (amount) => {
+  const formatUSD = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -92,7 +92,7 @@ export default async function ProtectedPage() {
   };
 
   // Helper function to format dates
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
