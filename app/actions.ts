@@ -19,6 +19,7 @@ export const signUpAction = async (formData: FormData) => {
     );
   }
 
+  // First, attempt to sign up the user
   const { error } = await supabase.auth.signUp({
     email,
     password,
@@ -30,6 +31,27 @@ export const signUpAction = async (formData: FormData) => {
   if (error) {
     console.error(error.code + " " + error.message);
     return encodedRedirect("error", "/sign-up", error.message);
+  }
+
+  // If you're using auto-confirm or want to log in immediately
+  // (for development environments or if email confirmation is disabled)
+  const { data, error: signInError } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (signInError) {
+    // If sign-in fails, it's likely because email confirmation is required
+    return encodedRedirect(
+      "success",
+      "/sign-up",
+      "Thanks for signing up! Please check your email for a verification link.",
+    );
+  }
+
+  // If successfully signed in, redirect to user page
+  if (data.user) {
+    return encodedRedirect("success", "/user", "");
   } else {
     return encodedRedirect(
       "success",
@@ -53,7 +75,7 @@ export const signInAction = async (formData: FormData) => {
     return encodedRedirect("error", "/sign-in", error.message);
   }
 
-  return redirect("/protected");
+  return redirect("/user");
 };
 
 export const forgotPasswordAction = async (formData: FormData) => {
@@ -67,7 +89,7 @@ export const forgotPasswordAction = async (formData: FormData) => {
   }
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback?redirect_to=/protected/reset-password`,
+    redirectTo: `${origin}/auth/callback?redirect_to=/user/reset-password`,
   });
 
   if (error) {
@@ -99,7 +121,7 @@ export const resetPasswordAction = async (formData: FormData) => {
   if (!password || !confirmPassword) {
     encodedRedirect(
       "error",
-      "/protected/reset-password",
+      "/user/reset-password",
       "Password and confirm password are required",
     );
   }
@@ -107,7 +129,7 @@ export const resetPasswordAction = async (formData: FormData) => {
   if (password !== confirmPassword) {
     encodedRedirect(
       "error",
-      "/protected/reset-password",
+      "/user/reset-password",
       "Passwords do not match",
     );
   }
@@ -119,12 +141,12 @@ export const resetPasswordAction = async (formData: FormData) => {
   if (error) {
     encodedRedirect(
       "error",
-      "/protected/reset-password",
+      "/user/reset-password",
       "Password update failed",
     );
   }
 
-  encodedRedirect("success", "/protected/reset-password", "Password updated");
+  encodedRedirect("success", "/user/reset-password", "Password updated");
 };
 
 export const signOutAction = async () => {
