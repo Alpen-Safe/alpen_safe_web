@@ -53,7 +53,7 @@ export default function WalletSuccessPage() {
   }, []);
   
   // Handle copy to clipboard
-  const handleCopy = (text, type) => {
+  const handleCopy = (text: string, type: string) => {
     navigator.clipboard.writeText(text).then(() => {
       setCopyState({
         ...copyState,
