@@ -39,14 +39,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { 
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Separator } from "@/components/ui/separator";
 import { 
   Dialog,
   DialogContent,
@@ -56,17 +54,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 
 interface WalletData {
   id: string;
@@ -341,9 +328,11 @@ export default function WalletDetailsPage() {
       {/* Header with back button and wallet info */}
       <div className="flex flex-col md:flex-row justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => router.push("/user")}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+          <Link href="/user">
+            <Button variant="outline" size="icon">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          </Link>
           <div>
             <h1 className="text-2xl md:text-3xl font-bold">{wallet.name}</h1>
             <div className="flex items-center gap-2 mt-1">
@@ -375,7 +364,9 @@ export default function WalletDetailsPage() {
             </DropdownMenuContent>
           </DropdownMenu>
           
-          <Button onClick={handleNewTransaction}>Send Bitcoin</Button>
+          <Link href={`/user/wallet/${wallet.id}/send`}>
+            <Button>Send Bitcoin</Button>
+          </Link>
         </div>
       </div>
       
@@ -590,7 +581,9 @@ export default function WalletDetailsPage() {
                     </DialogTrigger>
                     <DialogContent>{/* Same content as above */}</DialogContent>
                   </Dialog>
-                  <Button onClick={handleNewTransaction}>Send Bitcoin</Button>
+                  <Link href={`/user/wallet/${wallet.id}/send`}>
+                    <Button>Send Bitcoin</Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -708,36 +701,6 @@ export default function WalletDetailsPage() {
           </div>
         </CardContent>
       </Card>
-      
-      {/* Alert dialog for send transaction */}
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button className="fixed bottom-6 right-6 shadow-lg">Send Bitcoin</Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Send Bitcoin</AlertDialogTitle>
-            <AlertDialogDescription>
-              You're about to create a new transaction from your {wallet.name} wallet.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="h-8 w-8 text-amber-600 dark:text-amber-400" />
-              <div>
-                <p className="font-medium">Multi-Signature Transaction</p>
-                <p className="text-sm text-muted-foreground">
-                  This transaction will require approval from {wallet.scheme.split(" ")[0]} out of {wallet.scheme.split(" ")[2]} signers.
-                </p>
-              </div>
-            </div>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleNewTransaction}>Continue</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
