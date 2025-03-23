@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import Link from "next/link";
 
 // Mock data for wallets - in a real app, this would come from your Supabase database
 const mockWallets = [
@@ -111,10 +112,12 @@ export default async function ProtectedPage() {
             Manage your secure Bitcoin multi-signature wallets
           </p>
         </div>
-        <Button className="font-medium">
-          <Plus className="mr-2 h-4 w-4" />
-          Create New Wallet
-        </Button>
+        <Link href="/create-wallet">
+          <Button className="font-medium">
+            <Plus className="mr-2 h-4 w-4" />
+            Create New Wallet
+          </Button>
+        </Link>
       </div>
 
       {/* Overview summary cards */}
@@ -251,10 +254,12 @@ export default async function ProtectedPage() {
                 Set up a new multi-signature wallet and invite trusted signers
               </p>
             </div>
-            <Button variant="secondary" className="font-medium whitespace-nowrap">
-              Create Wallet
-              <ChevronRight className="ml-2 h-4 w-4" />
-            </Button>
+            <Link href="/create-wallet">
+              <Button variant="secondary" className="font-medium whitespace-nowrap">
+                Create Wallet
+                <ChevronRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>

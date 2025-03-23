@@ -1,0 +1,648 @@
+"use client"
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { 
+  Shield, 
+  ChevronRight, 
+  ChevronLeft, 
+  KeyRound, 
+  Check,
+  ArrowRight,
+  AlertCircle,
+  Wallet
+} from "lucide-react";
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardFooter, 
+  CardHeader, 
+  CardTitle 
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { 
+  Tabs, 
+  TabsContent, 
+  TabsList, 
+  TabsTrigger 
+} from "@/components/ui/tabs";
+import { 
+  Alert,
+  AlertDescription,
+  AlertTitle
+} from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+
+export default function CreateWalletPage() {
+  const router = useRouter();
+  
+  // State for multi-step form
+  const [currentStep, setCurrentStep] = useState(1);
+  const [walletName, setWalletName] = useState("");
+  const [signaturesScheme, setSignaturesScheme] = useState("2of3");
+  const [collectedSignatures, setCollectedSignatures] = useState([]);
+  const [isCreatingWallet, setIsCreatingWallet] = useState(false);
+  
+  // State for device connection modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [currentSignatureIndex, setCurrentSignatureIndex] = useState(0);
+  const [selectedDeviceType, setSelectedDeviceType] = useState("");
+  const [connectionState, setConnectionState] = useState("disconnected"); // disconnected, connecting, verifying, connected, error
+  const [deviceName, setDeviceName] = useState("");
+  
+  // Calculate total signatures needed based on scheme
+  const totalSignatures = signaturesScheme === "2of3" ? 2 : 4; // For 3of5, we need 4 user signatures + 1 Alpen signature
+  
+  // Hardware wallet options
+  const HARDWARE_WALLETS = [
+    { id: "ledger-nano-x", name: "Ledger Nano X" },
+    { id: "ledger-nano-s", name: "Ledger Nano S" },
+    { id: "trezor-one", name: "Trezor One" },
+    { id: "trezor-t", name: "Trezor Model T" },
+    { id: "coldcard", name: "Coldcard" }
+  ];
+  
+  // Reset device connection modal state
+  const resetDeviceModal = () => {
+    setConnectionState("disconnected");
+    setSelectedDeviceType("");
+    setDeviceName("");
+  };
+  
+  // Open device connection modal
+  const openDeviceModal = (index) => {
+    setCurrentSignatureIndex(index);
+    resetDeviceModal();
+    setIsModalOpen(true);
+  };
+  
+  // Simulate device connection
+  const connectDevice = () => {
+    if (!selectedDeviceType) {
+      return;
+    }
+    
+    setConnectionState("connecting");
+    
+    // Simulate connection process
+    setTimeout(() => {
+      setConnectionState("verifying");
+      
+      // Simulate signature verification
+      setTimeout(() => {
+        // Generate mock public key
+        const mockPublicKey = "xpub6CUGRUonZSQ4TWtT" + Math.random().toString(36).substring(2, 15);
+        
+        // Add to collected signatures
+        const selectedDevice = HARDWARE_WALLETS.find(d => d.id === selectedDeviceType);
+        const newSignature = {
+          publicKey: mockPublicKey,
+          device: deviceName || selectedDevice.name,
+          dateCollected: new Date().toISOString()
+        };
+        
+        setCollectedSignatures([...collectedSignatures, newSignature]);
+        setConnectionState("connected");
+      }, 1500);
+    }, 2000);
+  };
+  
+  // Handle confirmation of device connection
+  const confirmDeviceConnection = () => {
+    setIsModalOpen(false);
+    resetDeviceModal();
+  };
+  
+  // Step 1: Configure wallet basics
+  const renderStep1 = () => (
+    <div className="space-y-6">
+      <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+        <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+        <AlertTitle>Create a new multi-signature wallet</AlertTitle>
+        <AlertDescription>
+          Set up a secure Bitcoin wallet that requires multiple signatures to authorize transactions.
+          Alpen will securely hold one key, while you maintain full control of the others.
+        </AlertDescription>
+      </Alert>
+      
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="wallet-name">Wallet Name</Label>
+          <Input 
+            id="wallet-name" 
+            placeholder="e.g., Company Treasury, Family Savings"
+            value={walletName}
+            onChange={(e) => setWalletName(e.target.value)}
+          />
+          <p className="text-sm text-muted-foreground">
+            Choose a descriptive name to identify this wallet.
+          </p>
+        </div>
+        
+        <div className="space-y-2">
+          <Label>Signature Scheme</Label>
+          <Tabs 
+            defaultValue="2of3"
+            value={signaturesScheme}
+            onValueChange={setSignaturesScheme}
+            className="w-full"
+          >
+            <TabsList className="grid grid-cols-2 w-full">
+              <TabsTrigger value="2of3">2-of-3 Multi-Signature</TabsTrigger>
+              <TabsTrigger value="3of5">3-of-5 Multi-Signature</TabsTrigger>
+            </TabsList>
+            <TabsContent value="2of3" className="space-y-4 mt-4">
+              <div className="p-4 border rounded-lg bg-muted/50">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-medium">2-of-3 Signature Setup</h3>
+                  <Badge variant="outline">Recommended</Badge>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm">
+                    A 2-of-3 setup requires 2 signatures to authorize transactions:
+                  </p>
+                  <ul className="text-sm space-y-2 list-disc pl-5">
+                    <li>You'll manage 2 keys</li>
+                    <li>Alpen securely holds 1 key</li>
+                    <li>Perfect balance of security and convenience</li>
+                    <li>Protection against single point of failure</li>
+                  </ul>
+                </div>
+              </div>
+            </TabsContent>
+            <TabsContent value="3of5" className="space-y-4 mt-4">
+              <div className="p-4 border rounded-lg bg-muted/50">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-medium">3-of-5 Signature Setup</h3>
+                  <Badge variant="outline">Maximum Security</Badge>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm">
+                    A 3-of-5 setup requires 3 signatures to authorize transactions:
+                  </p>
+                  <ul className="text-sm space-y-2 list-disc pl-5">
+                    <li>You'll manage 4 keys</li>
+                    <li>Alpen securely holds 1 key</li>
+                    <li>Highest security for significant holdings</li>
+                    <li>Greater redundancy and distribution of keys</li>
+                  </ul>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+    </div>
+  );
+  
+  // Step 2: Collect Signatures
+  const renderStep2 = () => (
+    <div className="space-y-6">
+      <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+        <KeyRound className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+        <AlertTitle>Connect Hardware Devices</AlertTitle>
+        <AlertDescription>
+          Connect your hardware wallets to generate the required signatures.
+          For maximum security, we recommend using different device types or brands when possible.
+        </AlertDescription>
+      </Alert>
+      
+      <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="font-medium text-lg">
+            {collectedSignatures.length}/{totalSignatures} Signatures Collected
+          </h3>
+          <Badge variant="outline">
+            {signaturesScheme === "2of3" ? "2-of-3" : "3-of-5"} Setup
+          </Badge>
+        </div>
+        
+        <Progress value={(collectedSignatures.length / totalSignatures) * 100} className="h-2" />
+        
+        <div className="space-y-4 mt-4">
+          {Array.from({ length: totalSignatures }).map((_, index) => {
+            const isComplete = index < collectedSignatures.length;
+            const isCurrent = index === collectedSignatures.length;
+            
+            return (
+              <Card 
+                key={index}
+                className={`border-2 ${isCurrent ? "border-blue-500 dark:border-blue-400" : ""}`}
+              >
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                        isComplete 
+                          ? "bg-green-100 dark:bg-green-900" 
+                          : "bg-muted"
+                      }`}>
+                        {isComplete ? (
+                          <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        ) : (
+                          <KeyRound className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="font-medium">
+                          Signature {index + 1}
+                          {isComplete && (
+                            <Badge variant="outline" className="ml-2">
+                              {collectedSignatures[index].device}
+                            </Badge>
+                          )}
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          {isComplete 
+                            ? `Generated on ${new Date(collectedSignatures[index].dateCollected).toLocaleDateString()}`
+                            : isCurrent 
+                              ? "Ready to connect" 
+                              : "Waiting for previous signature"
+                          }
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {isCurrent && (
+                      <Button
+                        onClick={() => openDeviceModal(index)}
+                        disabled={!isCurrent}
+                      >
+                        Connect Device
+                      </Button>
+                    )}
+                    
+                    {isComplete && (
+                      <Button variant="ghost" size="icon" disabled>
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+        
+        <div className="p-4 rounded-lg border bg-card mt-8">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+              <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div>
+              <h4 className="font-medium">Alpen Recovery Key</h4>
+              <p className="text-sm text-muted-foreground">
+                Alpen will securely manage one key to help you recover access if needed
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+  
+  // Step 3: Review and confirm
+  const renderStep3 = () => (
+    <div className="space-y-6">
+      <Alert className="bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
+        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+        <AlertTitle>Ready to Create Wallet</AlertTitle>
+        <AlertDescription>
+          All signatures have been collected. Please review the details below before creating your wallet.
+        </AlertDescription>
+      </Alert>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Wallet Summary</CardTitle>
+          <CardDescription>Review your wallet configuration</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Wallet Name</p>
+              <p className="font-medium">{walletName}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Signature Scheme</p>
+              <p className="font-medium">
+                {signaturesScheme === "2of3" ? "2-of-3" : "3-of-5"} Multi-Signature
+              </p>
+            </div>
+          </div>
+          
+          <div className="border-t pt-4">
+            <p className="text-sm text-muted-foreground mb-2">Signatures</p>
+            <div className="space-y-2">
+              {collectedSignatures.map((sig, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
+                    <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
+                  </div>
+                  <p className="text-sm">
+                    User Key {index + 1} - {sig.device}
+                  </p>
+                </div>
+              ))}
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                  <Shield className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                </div>
+                <p className="text-sm">Alpen Recovery Key</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      <Card className="bg-muted/50">
+        <CardContent className="pt-6">
+          <div className="space-y-4">
+            <h4 className="font-medium">Important Security Information</h4>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>Backup your device information securely. Loss of multiple devices may result in loss of funds.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>Keep your devices in separate physical locations when possible.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>Alpen never has access to your complete wallet - you always maintain control.</span>
+              </li>
+            </ul>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+  
+  // Handle creation of wallet
+  const handleCreateWallet = () => {
+    setIsCreatingWallet(true);
+    
+    // Simulate API call to create wallet
+    setTimeout(() => {
+      setIsCreatingWallet(false);
+      // Redirect to wallet dashboard or success page
+      router.push("/create-wallet/success");
+    }, 2000);
+  };
+  
+  // Redesigned progress bar function that properly connects the steps
+  const renderProgress = () => (
+    <div className="mb-8">
+      {/* Container for progress steps */}
+      <div className="flex items-center relative">
+        {/* Line that runs through all steps */}
+        <div className="absolute left-0 right-0 h-1 bg-muted" style={{ top: '12px' }}></div>
+        <div 
+          className="absolute left-0 h-1 bg-blue-600 transition-all duration-300 ease-in-out" 
+          style={{ 
+            top: '12px', 
+            width: currentStep === 1 ? '0%' : currentStep === 2 ? '50%' : '100%' 
+          }}
+        ></div>
+        
+        {/* Step 1 */}
+        <div className="flex-1 flex flex-col items-center relative z-10">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+            currentStep >= 1 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
+          }`}>
+            {currentStep > 1 ? <Check className="h-3 w-3" /> : <span className="text-xs">1</span>}
+          </div>
+          <span className="text-xs mt-2 text-muted-foreground">Configure</span>
+        </div>
+        
+        {/* Step 2 */}
+        <div className="flex-1 flex flex-col items-center relative z-10">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+            currentStep >= 2 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
+          }`}>
+            {currentStep > 2 ? <Check className="h-3 w-3" /> : <span className="text-xs">2</span>}
+          </div>
+          <span className="text-xs mt-2 text-muted-foreground">Signatures</span>
+        </div>
+        
+        {/* Step 3 */}
+        <div className="flex-1 flex flex-col items-center relative z-10">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+            currentStep >= 3 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
+          }`}>
+            <span className="text-xs">3</span>
+          </div>
+          <span className="text-xs mt-2 text-muted-foreground">Review</span>
+        </div>
+      </div>
+    </div>
+  );
+  
+  // Device connection modal
+  const renderDeviceConnectionModal = () => (
+    <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Connect Hardware Wallet</DialogTitle>
+          <DialogDescription>
+            Connect your hardware wallet to generate signature {currentSignatureIndex + 1}
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="device-type">Select Hardware Wallet</Label>
+            <Select 
+              value={selectedDeviceType} 
+              onValueChange={setSelectedDeviceType}
+              disabled={connectionState === "connecting" || connectionState === "verifying" || connectionState === "connected"}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select device type" />
+              </SelectTrigger>
+              <SelectContent>
+                {HARDWARE_WALLETS.map(device => (
+                  <SelectItem key={device.id} value={device.id}>
+                    {device.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {(connectionState === "disconnected" || connectionState === "error") && (
+            <div className="space-y-2">
+              <Label htmlFor="device-name">Device Label (Optional)</Label>
+              <Input 
+                id="device-name" 
+                placeholder="e.g., Office Ledger, Backup Trezor"
+                value={deviceName}
+                onChange={(e) => setDeviceName(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Add a label to help identify this device later
+              </p>
+            </div>
+          )}
+          
+          {connectionState === "connecting" && (
+            <div className="flex justify-center items-center p-6">
+              <div className="text-center space-y-4">
+                <div className="mx-auto">
+                  <Wallet className="h-12 w-12 text-blue-600 dark:text-blue-400 animate-pulse" />
+                </div>
+                <div>
+                  <p className="font-medium">Connecting to device...</p>
+                  <p className="text-sm text-muted-foreground mt-1">Please follow any prompts on your hardware wallet</p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {connectionState === "verifying" && (
+            <div className="flex justify-center items-center p-6">
+              <div className="text-center space-y-4">
+                <div className="mx-auto">
+                  <KeyRound className="h-12 w-12 text-blue-600 dark:text-blue-400 animate-pulse" />
+                </div>
+                <div>
+                  <p className="font-medium">Verifying signature...</p>
+                  <p className="text-sm text-muted-foreground mt-1">This will just take a moment</p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {connectionState === "connected" && (
+            <div className="p-4 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-md">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
+                  <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <h4 className="font-medium">Signature Generated</h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Public key collected successfully
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        
+        <DialogFooter className="sm:justify-between">
+          <Button 
+            variant="outline" 
+            onClick={() => setIsModalOpen(false)}
+            disabled={connectionState === "connecting" || connectionState === "verifying"}
+          >
+            Cancel
+          </Button>
+          <div className="flex gap-2">
+            {(connectionState === "error" || connectionState === "disconnected") && (
+              <Button 
+                onClick={connectDevice}
+                disabled={!selectedDeviceType || connectionState === "connecting" || connectionState === "verifying"}
+              >
+                Connect Device
+              </Button>
+            )}
+            
+            {connectionState === "connected" && (
+              <Button onClick={confirmDeviceConnection}>
+                Confirm Signature
+              </Button>
+            )}
+            
+            {(connectionState === "connecting" || connectionState === "verifying") && (
+              <Button disabled>
+                <span className="mr-2">
+                  <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </span>
+                Processing...
+              </Button>
+            )}
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+  
+  return (
+    <div className="max-w-3xl mx-auto pt-8 pb-16">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2">Create New Wallet</h1>
+        <p className="text-muted-foreground">
+          Set up a secure multi-signature Bitcoin wallet
+        </p>
+      </div>
+
+      {renderProgress()}
+      
+      <Card className="mb-8">
+        <CardContent className="pt-6 pb-6">
+          {currentStep === 1 && renderStep1()}
+          {currentStep === 2 && renderStep2()}
+          {currentStep === 3 && renderStep3()}
+        </CardContent>
+        <CardFooter className="flex justify-between border-t p-6 bg-muted/10">
+          <Button
+            variant="outline"
+            onClick={() => setCurrentStep(currentStep - 1)}
+            disabled={currentStep === 1}
+          >
+            <ChevronLeft className="mr-2 h-4 w-4" />
+            Back
+          </Button>
+          
+          {currentStep < 3 ? (
+            <Button
+              onClick={() => setCurrentStep(currentStep + 1)}
+              disabled={
+                (currentStep === 1 && !walletName) ||
+                (currentStep === 2 && collectedSignatures.length < totalSignatures)
+              }
+            >
+              Continue
+              <ChevronRight className="ml-2 h-4 w-4" />
+            </Button>
+          ) : (
+            <Button 
+              onClick={handleCreateWallet}
+              disabled={isCreatingWallet}
+            >
+              {isCreatingWallet ? 'Creating...' : 'Create Wallet'}
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
+      
+      {/* Device connection modal */}
+      {renderDeviceConnectionModal()}
+    </div>
+  );
+}
