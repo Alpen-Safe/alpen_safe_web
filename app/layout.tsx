@@ -143,15 +143,7 @@ export default async function RootLayout({
                     <div className="flex items-center gap-4 mt-4 sm:mt-0">
                       <ThemeSwitcher />
                       <p className="text-muted-foreground text-xs">
-                        Powered by{" "}
-                        <a
-                          href="https://supabase.com"
-                          target="_blank"
-                          className="hover:underline"
-                          rel="noreferrer"
-                        >
-                          Supabase
-                        </a>
+                        Made with ❤️ in Switzerland
                       </p>
                     </div>
                   </div>
