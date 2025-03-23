@@ -1,0 +1,743 @@
+"use client"
+
+import React, { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
+import { 
+  ArrowLeft, 
+  Copy, 
+  ClipboardCheck, 
+  ArrowDownLeft, 
+  ArrowUpRight, 
+  Clock, 
+  Filter, 
+  Download, 
+  ChevronDown,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Shield,
+  AlertCircle,
+  Info
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardFooter, 
+  CardHeader, 
+  CardTitle 
+} from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { 
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+interface WalletData {
+  id: string;
+  name: string;
+  balance: number;
+  value: number;
+  scheme: string;
+  signers: Array<{
+    name: string;
+    status: string;
+  }>;
+  currentAddress: string;
+  balanceHistory: Array<{
+    date: string;
+    balance: number;
+    value: number;
+  }>;
+  transactions: Array<{
+    id: string;
+    type: "incoming" | "outgoing";
+    amount: number;
+    address: string;
+    confirmations: number;
+    timestamp: string;
+    status: "confirmed" | "pending" | "failed";
+    fee: number;
+  }>;
+}
+
+// Mock data for the wallet
+const mockWalletData: WalletData = {
+  id: "wallet-1",
+  name: "Company Treasury",
+  balance: 2.75893,
+  value: 166832.14,
+  scheme: "2 of 3",
+  signers: [
+    { name: "You", status: "active" },
+    { name: "John Doe", status: "active" },
+    { name: "Alice Smith", status: "active" },
+  ],
+  currentAddress: "bc1q8dnzc9c678fpj26xvvhyza3mcrz8jf5nk34xdw",
+  balanceHistory: [
+    { date: "2025-03-01", balance: 2.50000, value: 156250.00 },
+    { date: "2025-03-05", balance: 2.65000, value: 162650.00 },
+    { date: "2025-03-12", balance: 2.70000, value: 162000.00 },
+    { date: "2025-03-18", balance: 2.75893, value: 165535.80 },
+    { date: "2025-03-22", balance: 2.75893, value: 166832.14 }
+  ],
+  transactions: [
+    {
+      id: "tx1",
+      type: "incoming",
+      amount: 0.05893,
+      address: "bc1q3w7xhngd2r9urmj8haj70q2hyddxafmxzh66fk",
+      confirmations: 342,
+      timestamp: "2025-03-18T14:22:00Z",
+      status: "confirmed",
+      fee: 0.00003
+    },
+    {
+      id: "tx2",
+      type: "incoming",
+      amount: 0.05000,
+      address: "bc1qdvzxrwv2f6z6q2yqws3rjszfgfg3k3zwj3q8jp",
+      confirmations: 756,
+      timestamp: "2025-03-12T09:15:00Z",
+      status: "confirmed",
+      fee: 0.00002
+    },
+    {
+      id: "tx3",
+      type: "incoming",
+      amount: 0.15000,
+      address: "bc1qhr8j5c8w9z3e5v3z7g5g3g3g3g3g3g3g3g3g3g",
+      confirmations: 1420,
+      timestamp: "2025-03-05T16:30:00Z",
+      status: "confirmed",
+      fee: 0.00004
+    },
+    {
+      id: "tx4",
+      type: "outgoing",
+      amount: 0.10000,
+      address: "bc1qtskz9wvahxj3z7z7z7z7z7z7z7z7z7z7z7z7z7",
+      confirmations: 1423,
+      timestamp: "2025-03-05T11:45:00Z",
+      status: "confirmed",
+      fee: 0.00005
+    },
+    {
+      id: "tx5",
+      type: "incoming",
+      amount: 2.50000,
+      address: "bc1qxy6m7x9w8w8w8w8w8w8w8w8w8w8w8w8w8w8w8w",
+      confirmations: 2354,
+      timestamp: "2025-03-01T08:20:00Z",
+      status: "confirmed",
+      fee: 0.00008
+    }
+  ]
+};
+
+export default function WalletDetailsPage() {
+  const router = useRouter();
+  const params = useParams();
+  const walletId = params?.id as string;
+  
+  const [wallet, setWallet] = useState<WalletData | null>(null);
+  const [isAddressCopied, setIsAddressCopied] = useState<boolean>(false);
+  const [isBalanceHidden, setIsBalanceHidden] = useState<boolean>(false);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [currentTab, setCurrentTab] = useState<string>("transactions");
+  
+  // Fetch wallet data when walletId changes
+  useEffect(() => {
+    // In a real app, you would fetch data from an API
+    // For now, we'll simulate the fetch with our mock data
+    if (walletId) {
+      // Simulate API call
+      setTimeout(() => {
+        // Here you would normally fetch data based on the walletId
+        // For demo purposes, we're just using the mock data
+        setWallet({
+          ...mockWalletData,
+          id: walletId
+        });
+      }, 300);
+    }
+  }, [walletId]);
+  
+  // Helper function to format Bitcoin amounts
+  const formatBitcoin = (amount: number): string => {
+    return amount.toFixed(8);
+  };
+
+  // Helper function to format USD amounts
+  const formatUSD = (amount: number): string => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
+
+  // Helper function to format dates
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(date);
+  };
+
+  // Helper function to format timestamps
+  const formatTimestamp = (timestamp: string): string => {
+    const date = new Date(timestamp);
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true
+    }).format(date);
+  };
+
+  // Helper function to get relative time
+  const getRelativeTime = (timestamp: string): string => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    
+    if (diffInSeconds < 60) {
+      return `${diffInSeconds} seconds ago`;
+    }
+    
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) {
+      return `${diffInMinutes} minute${diffInMinutes === 1 ? "" : "s"} ago`;
+    }
+    
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) {
+      return `${diffInHours} hour${diffInHours === 1 ? "" : "s"} ago`;
+    }
+    
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 30) {
+      return `${diffInDays} day${diffInDays === 1 ? "" : "s"} ago`;
+    }
+    
+    const diffInMonths = Math.floor(diffInDays / 30);
+    return `${diffInMonths} month${diffInMonths === 1 ? "" : "s"} ago`;
+  };
+
+  // Handle copy to clipboard
+  const handleCopyAddress = (): void => {
+    if (!wallet) return;
+
+    navigator.clipboard.writeText(wallet.currentAddress).then(() => {
+      setIsAddressCopied(true);
+      
+      // Reset copy state after 2 seconds
+      setTimeout(() => {
+        setIsAddressCopied(false);
+      }, 2000);
+    });
+  };
+
+  // Handle wallet refresh
+  const handleRefresh = (): void => {
+    setIsRefreshing(true);
+    
+    // Simulate API call to refresh wallet data
+    setTimeout(() => {
+      setIsRefreshing(false);
+    }, 1500);
+  };
+
+  // Handle new transaction
+  const handleNewTransaction = (): void => {
+    if (wallet) {
+      router.push(`/user/wallet/${wallet.id}/send`);
+    }
+  };
+
+  // Render transaction badge
+  const renderTransactionBadge = (transaction: WalletData["transactions"][0]): React.ReactNode => {
+    if (transaction.status === "pending") {
+      return <Badge variant="outline" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">Pending</Badge>;
+    }
+    
+    if (transaction.status === "failed") {
+      return <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">Failed</Badge>;
+    }
+    
+    if (transaction.confirmations < 6) {
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Badge variant="outline" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
+                {transaction.confirmations} Confirmation{transaction.confirmations !== 1 ? "s" : ""}
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Waiting for 6 confirmations</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
+    
+    return <Badge variant="outline" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">Confirmed</Badge>;
+  };
+
+  // If wallet data is not loaded yet, show a loading state
+  if (!wallet) {
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <div className="text-center">
+          <div className="animate-spin h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading wallet details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Header with back button and wallet info */}
+      <div className="flex flex-col md:flex-row justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" onClick={() => router.push("/user")}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold">{wallet.name}</h1>
+            <div className="flex items-center gap-2 mt-1">
+              <Badge variant="outline">{wallet.scheme} Multi-Signature</Badge>
+              <Badge variant="outline" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">Bitcoin</Badge>
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex flex-wrap gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Filter className="h-4 w-4 mr-2" />
+                Actions
+                <ChevronDown className="h-4 w-4 ml-2" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Wallet Actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>View Settings</DropdownMenuItem>
+              <DropdownMenuItem>Export History</DropdownMenuItem>
+              <DropdownMenuItem>View Public Keys</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-red-600 dark:text-red-400">
+                Archive Wallet
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          
+          <Button onClick={handleNewTransaction}>Send Bitcoin</Button>
+        </div>
+      </div>
+      
+      {/* Wallet balance card */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">Current Balance</p>
+              <div className="flex items-center gap-2">
+                <h2 className="text-3xl font-bold">
+                  {isBalanceHidden ? "••••••••" : formatBitcoin(wallet.balance)} BTC
+                </h2>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="rounded-full h-8 w-8" 
+                  onClick={() => setIsBalanceHidden(!isBalanceHidden)}
+                >
+                  {isBalanceHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </Button>
+              </div>
+              <p className="text-lg text-muted-foreground">
+                {isBalanceHidden ? "••••••••" : formatUSD(wallet.value)}
+              </p>
+            </div>
+            
+            <div className="flex gap-2 self-end md:self-auto">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing}>
+                      <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Refresh Balance</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline">Receive Bitcoin</Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Receive Bitcoin</DialogTitle>
+                    <DialogDescription>
+                      Share this address to receive Bitcoin to your wallet.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="p-4 border rounded-lg bg-muted/30 flex flex-col items-center gap-4">
+                      {/* This would be a QR code in a real implementation */}
+                      <div className="w-52 h-52 border-2 border-dashed rounded-lg flex items-center justify-center">
+                        <p className="text-sm text-muted-foreground text-center p-4">
+                          QR Code for {wallet.currentAddress.substring(0, 6)}...{wallet.currentAddress.substring(wallet.currentAddress.length - 6)}
+                        </p>
+                      </div>
+                      <div className="text-sm font-mono break-all text-center">
+                        {wallet.currentAddress}
+                      </div>
+                    </div>
+                    
+                    <div className="flex justify-center">
+                      <Button variant="outline" onClick={handleCopyAddress}>
+                        {isAddressCopied ? (
+                          <>
+                            <ClipboardCheck className="mr-2 h-4 w-4" />
+                            Address Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="mr-2 h-4 w-4" />
+                            Copy Address
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    
+                    <div className="p-4 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-md">
+                      <div className="flex items-start gap-3">
+                        <Info className="h-4 w-4 mt-1 text-blue-600 dark:text-blue-400" />
+                        <div className="text-sm">
+                          <p className="font-medium">About Bitcoin addresses</p>
+                          <p className="text-muted-foreground mt-1">
+                            This is a unique address for your wallet. You can share it with others to receive Bitcoin. Each transaction should use a new address for privacy.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => {}}>Generate New Address</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* Main content tabs */}
+      <Tabs 
+        defaultValue="transactions" 
+        value={currentTab}
+        onValueChange={setCurrentTab}
+        className="space-y-4"
+      >
+        <TabsList className="grid grid-cols-2">
+          <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        </TabsList>
+        
+        {/* Transactions tab */}
+        <TabsContent value="transactions" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium">Transaction History</h3>
+            <Button variant="outline" size="sm">
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+          </div>
+          
+          <div className="space-y-4">
+            {wallet.transactions.map((transaction) => (
+              <Card key={transaction.id} className="overflow-hidden">
+                <div className={`border-l-4 ${
+                  transaction.type === "incoming" 
+                    ? "border-green-600 dark:border-green-400" 
+                    : "border-orange-600 dark:border-orange-400"
+                } h-full`}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                          transaction.type === "incoming"
+                            ? "bg-green-100 dark:bg-green-900"
+                            : "bg-orange-100 dark:bg-orange-900"
+                        }`}>
+                          {transaction.type === "incoming" ? (
+                            <ArrowDownLeft className="h-5 w-5 text-green-600 dark:text-green-400" />
+                          ) : (
+                            <ArrowUpRight className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                          )}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-medium">
+                              {transaction.type === "incoming" ? "Received" : "Sent"}
+                            </h4>
+                            {renderTransactionBadge(transaction)}
+                          </div>
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Clock className="h-3 w-3" />
+                            <span>{getRelativeTime(transaction.timestamp)}</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="text-right">
+                        <p className={`font-medium ${
+                          transaction.type === "incoming"
+                            ? "text-green-600 dark:text-green-400"
+                            : "text-orange-600 dark:text-orange-400"
+                        }`}>
+                          {transaction.type === "incoming" ? "+" : "-"}{formatBitcoin(transaction.amount)} BTC
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Fee: {transaction.fee.toFixed(8)} BTC
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-4 pt-4 border-t text-sm">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div>
+                          <span className="text-muted-foreground">
+                            {transaction.type === "incoming" ? "From" : "To"}:
+                          </span>
+                          <span className="font-mono ml-2">
+                            {transaction.address.substring(0, 10)}...{transaction.address.substring(transaction.address.length - 10)}
+                          </span>
+                        </div>
+                        <div className="text-md:text-right">
+                          <span className="text-muted-foreground">Date:</span>
+                          <span className="ml-2">{formatTimestamp(transaction.timestamp)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </div>
+              </Card>
+            ))}
+          </div>
+          
+          {wallet.transactions.length === 0 && (
+            <Card className="border-dashed">
+              <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-4">
+                <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <h3 className="font-medium">No Transactions Yet</h3>
+                <p className="text-sm text-muted-foreground max-w-md">
+                  This wallet doesn't have any transaction history yet. Send or receive Bitcoin to get started.
+                </p>
+                <div className="flex gap-2 pt-2">
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button variant="outline">Receive Bitcoin</Button>
+                    </DialogTrigger>
+                    <DialogContent>{/* Same content as above */}</DialogContent>
+                  </Dialog>
+                  <Button onClick={handleNewTransaction}>Send Bitcoin</Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+        
+        {/* Analytics tab */}
+        <TabsContent value="analytics" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium">Balance History</h3>
+            <Button variant="outline" size="sm">
+              <Filter className="h-4 w-4 mr-2" />
+              Filter
+            </Button>
+          </div>
+          
+          <Card>
+            <CardContent className="p-6">
+              {/* This would be a chart in a real implementation */}
+              <div className="h-64 border-2 border-dashed rounded-lg flex items-center justify-center">
+                <div className="text-center p-4">
+                  <p className="font-medium">Bitcoin Balance Chart</p>
+                  <p className="text-sm text-muted-foreground">
+                    A chart showing the balance history would be displayed here
+                  </p>
+                </div>
+              </div>
+              
+              <div className="mt-6 space-y-4">
+                <h4 className="font-medium">Balance History</h4>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-muted/50">
+                        <th className="py-3 px-4 text-left text-sm font-medium">Date</th>
+                        <th className="py-3 px-4 text-right text-sm font-medium">BTC Balance</th>
+                        <th className="py-3 px-4 text-right text-sm font-medium">USD Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {wallet.balanceHistory.map((entry, index) => (
+                        <tr key={index} className="border-t">
+                          <td className="py-3 px-4 text-sm">{formatDate(entry.date)}</td>
+                          <td className="py-3 px-4 text-sm text-right">{formatBitcoin(entry.balance)} BTC</td>
+                          <td className="py-3 px-4 text-sm text-right">{formatUSD(entry.value)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle>Wallet Statistics</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Total Received</p>
+                <p className="text-2xl font-bold">
+                  {formatBitcoin(
+                    wallet.transactions
+                      .filter(tx => tx.type === "incoming")
+                      .reduce((sum, tx) => sum + tx.amount, 0)
+                  )} BTC
+                </p>
+              </div>
+              
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Total Sent</p>
+                <p className="text-2xl font-bold">
+                  {formatBitcoin(
+                    wallet.transactions
+                      .filter(tx => tx.type === "outgoing")
+                      .reduce((sum, tx) => sum + tx.amount, 0)
+                  )} BTC
+                </p>
+              </div>
+              
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Transaction Count</p>
+                <p className="text-2xl font-bold">{wallet.transactions.length}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      
+      {/* Security information */}
+      <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+        <CardContent className="p-6">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+              <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div>
+              <h3 className="font-medium">Multi-Signature Security</h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                This wallet is protected by a {wallet.scheme} multi-signature setup. Any transaction requires approval from at least {wallet.scheme.split(" ")[0]} signers.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {wallet.signers.map((signer, index) => (
+                  <Badge 
+                    key={index} 
+                    variant={signer.status === "active" ? "default" : "secondary"}
+                    className="font-normal"
+                  >
+                    {signer.name}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* Alert dialog for send transaction */}
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button className="fixed bottom-6 right-6 shadow-lg">Send Bitcoin</Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Send Bitcoin</AlertDialogTitle>
+            <AlertDialogDescription>
+              You're about to create a new transaction from your {wallet.name} wallet.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="h-8 w-8 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="font-medium">Multi-Signature Transaction</p>
+                <p className="text-sm text-muted-foreground">
+                  This transaction will require approval from {wallet.scheme.split(" ")[0]} out of {wallet.scheme.split(" ")[2]} signers.
+                </p>
+              </div>
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleNewTransaction}>Continue</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

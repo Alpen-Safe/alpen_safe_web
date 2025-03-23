@@ -1,0 +1,631 @@
+"use client"
+
+import React, { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
+import { 
+  ArrowLeft, 
+  Plus, 
+  Trash2, 
+  AlertCircle, 
+  Info, 
+  ChevronLeft, 
+  ChevronRight,
+  Shield,
+  Users,
+  ArrowRight,
+  Check
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardFooter, 
+  CardHeader, 
+  CardTitle 
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
+
+// Mock wallet data type and example
+interface WalletData {
+  id: string;
+  name: string;
+  balance: number;
+  value: number;
+  scheme: string;
+  signers: Array<{
+    name: string;
+    status: string;
+  }>;
+}
+
+// Mock recipient type
+interface Recipient {
+  id: string;
+  address: string;
+  amount: string;
+  label: string;
+}
+
+// Mock wallet data
+const mockWalletData: WalletData = {
+  id: "wallet-1",
+  name: "Company Treasury",
+  balance: 2.75893,
+  value: 166832.14,
+  scheme: "2 of 3",
+  signers: [
+    { name: "You", status: "active" },
+    { name: "John Doe", status: "active" },
+    { name: "Alice Smith", status: "active" },
+  ]
+};
+
+export default function SendTransactionPage() {
+  const router = useRouter();
+  const params = useParams();
+  const walletId = params?.id as string;
+  
+  // States
+  const [wallet, setWallet] = useState<WalletData | null>(null);
+  const [recipients, setRecipients] = useState<Recipient[]>([
+    { id: "recipient-1", address: "", amount: "", label: "" }
+  ]);
+  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [fee, setFee] = useState<string>("0.0001");
+  const [feeType, setFeeType] = useState<string>("regular");
+  const [isCreatingTransaction, setIsCreatingTransaction] = useState<boolean>(false);
+  const [transactionId, setTransactionId] = useState<string>("");
+  
+  // Calculate total amount
+  const totalAmount = recipients.reduce(
+    (sum, recipient) => sum + (parseFloat(recipient.amount) || 0), 
+    0
+  );
+  
+  // Add potential fee
+  const totalWithFee = totalAmount + (parseFloat(fee) || 0);
+  
+  // Check if we have sufficient balance
+  const hasSufficientBalance = wallet ? totalWithFee <= wallet.balance : false;
+  
+  // Fetch wallet data when walletId changes
+  useEffect(() => {
+    if (walletId) {
+      // Simulate API call
+      setTimeout(() => {
+        setWallet({
+          ...mockWalletData,
+          id: walletId
+        });
+      }, 300);
+    }
+  }, [walletId]);
+  
+  // Format BTC
+  const formatBitcoin = (amount: number): string => {
+    return amount.toFixed(8);
+  };
+  
+  // Handle adding a new recipient
+  const addRecipient = (): void => {
+    setRecipients([
+      ...recipients,
+      { 
+        id: `recipient-${recipients.length + 1}-${Date.now()}`, 
+        address: "", 
+        amount: "", 
+        label: "" 
+      }
+    ]);
+  };
+  
+  // Handle removing a recipient
+  const removeRecipient = (id: string): void => {
+    if (recipients.length > 1) {
+      setRecipients(recipients.filter(recipient => recipient.id !== id));
+    }
+  };
+  
+  // Update recipient field
+  const updateRecipient = (id: string, field: keyof Recipient, value: string): void => {
+    setRecipients(
+      recipients.map(recipient => 
+        recipient.id === id ? { ...recipient, [field]: value } : recipient
+      )
+    );
+  };
+  
+  // Handle fee type selection
+  const handleFeeTypeChange = (value: string): void => {
+    setFeeType(value);
+    
+    // Set default fee amounts based on selection
+    switch (value) {
+      case "low":
+        setFee("0.00005");
+        break;
+      case "regular":
+        setFee("0.0001");
+        break;
+      case "priority":
+        setFee("0.00025");
+        break;
+      case "custom":
+        // Keep current fee for custom
+        break;
+      default:
+        setFee("0.0001");
+    }
+  };
+  
+  // Check if form is valid for current step
+  const isFormValid = (): boolean => {
+    if (currentStep === 1) {
+      return recipients.every(recipient => 
+        recipient.address.trim() !== "" && 
+        parseFloat(recipient.amount) > 0
+      ) && hasSufficientBalance;
+    }
+    return true;
+  };
+  
+  // Handle creating transaction
+  const handleCreateTransaction = (): void => {
+    setIsCreatingTransaction(true);
+    
+    // Simulate API call
+    setTimeout(() => {
+      setTransactionId("tx-" + Math.random().toString(36).substring(2, 10));
+      setIsCreatingTransaction(false);
+      setCurrentStep(3);
+    }, 2000);
+  };
+  
+  // If wallet data is not loaded yet, show a loading state
+  if (!wallet) {
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <div className="text-center">
+          <div className="animate-spin h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading wallet details...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  // Render steps progress
+  const renderProgress = () => (
+    <div className="mb-8">
+      <div className="flex items-center relative">
+        <div className="absolute left-0 right-0 h-1 bg-muted" style={{ top: '12px' }}></div>
+        <div 
+          className="absolute left-0 h-1 bg-blue-600 transition-all duration-300 ease-in-out" 
+          style={{ 
+            top: '12px', 
+            width: currentStep === 1 ? '0%' : currentStep === 2 ? '50%' : '100%' 
+          }}
+        ></div>
+        
+        <div className="flex-1 flex flex-col items-center relative z-10">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+            currentStep >= 1 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
+          }`}>
+            {currentStep > 1 ? <Check className="h-3 w-3" /> : <span className="text-xs">1</span>}
+          </div>
+          <span className="text-xs mt-2 text-muted-foreground">Recipients</span>
+        </div>
+        
+        <div className="flex-1 flex flex-col items-center relative z-10">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+            currentStep >= 2 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
+          }`}>
+            {currentStep > 2 ? <Check className="h-3 w-3" /> : <span className="text-xs">2</span>}
+          </div>
+          <span className="text-xs mt-2 text-muted-foreground">Review</span>
+        </div>
+        
+        <div className="flex-1 flex flex-col items-center relative z-10">
+          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+            currentStep >= 3 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
+          }`}>
+            <span className="text-xs">3</span>
+          </div>
+          <span className="text-xs mt-2 text-muted-foreground">Approve</span>
+        </div>
+      </div>
+    </div>
+  );
+  
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center gap-3">
+        <Button variant="outline" size="icon" onClick={() => router.push(`/user/wallet/${walletId}`)}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <h1 className="text-2xl md:text-3xl font-bold">Send Bitcoin</h1>
+      </div>
+      
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="font-medium">{wallet.name}</h2>
+          <div className="flex items-center gap-2 mt-1">
+            <Badge variant="outline">{wallet.scheme} Multi-Signature</Badge>
+            <p className="text-sm text-muted-foreground">
+              Balance: {formatBitcoin(wallet.balance)} BTC
+            </p>
+          </div>
+        </div>
+      </div>
+      
+      {renderProgress()}
+      
+      <Card>
+        <CardContent className="p-6">
+          {/* Step 1: Add Recipients */}
+          {currentStep === 1 && (
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-medium">Recipients</h3>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={addRecipient}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Recipient
+                  </Button>
+                </div>
+                
+                {recipients.map((recipient, index) => (
+                  <div 
+                    key={recipient.id} 
+                    className="p-4 border rounded-lg space-y-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-medium">Recipient {index + 1}</h4>
+                      {recipients.length > 1 && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => removeRecipient(recipient.id)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      )}
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor={`address-${recipient.id}`}>Bitcoin Address</Label>
+                        <Input 
+                          id={`address-${recipient.id}`}
+                          placeholder="Enter recipient Bitcoin address"
+                          value={recipient.address}
+                          onChange={(e) => updateRecipient(recipient.id, "address", e.target.value)}
+                          className="font-mono text-sm"
+                        />
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor={`amount-${recipient.id}`}>Amount (BTC)</Label>
+                          <Input 
+                            id={`amount-${recipient.id}`}
+                            type="number"
+                            placeholder="0.00000000"
+                            min="0"
+                            step="0.00000001"
+                            value={recipient.amount}
+                            onChange={(e) => updateRecipient(recipient.id, "amount", e.target.value)}
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor={`label-${recipient.id}`}>Label (Optional)</Label>
+                          <Input 
+                            id={`label-${recipient.id}`}
+                            placeholder="E.g., Office Rent, Client Payment"
+                            value={recipient.label}
+                            onChange={(e) => updateRecipient(recipient.id, "label", e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <Separator />
+              
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Transaction Fee</h3>
+                
+                <div className="space-y-2">
+                  <Label>Fee Priority</Label>
+                  <Select
+                    value={feeType}
+                    onValueChange={handleFeeTypeChange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select fee priority" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low Priority (Slower)</SelectItem>
+                      <SelectItem value="regular">Regular</SelectItem>
+                      <SelectItem value="priority">High Priority (Faster)</SelectItem>
+                      <SelectItem value="custom">Custom Fee</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                {feeType === "custom" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="custom-fee">Custom Fee (BTC)</Label>
+                    <Input 
+                      id="custom-fee"
+                      type="number"
+                      placeholder="0.00000000"
+                      min="0"
+                      step="0.00000001"
+                      value={fee}
+                      onChange={(e) => setFee(e.target.value)}
+                    />
+                  </div>
+                )}
+                
+                <Alert className="bg-muted/30">
+                  <Info className="h-4 w-4" />
+                  <AlertTitle>About Transaction Fees</AlertTitle>
+                  <AlertDescription>
+                    Higher fees increase the likelihood of your transaction being processed quickly. Current network conditions may affect confirmation times.
+                  </AlertDescription>
+                </Alert>
+              </div>
+              
+              <Separator />
+              
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Total Bitcoin Amount:</span>
+                  <span className="font-medium">{totalAmount.toFixed(8)} BTC</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Network Fee:</span>
+                  <span className="font-medium">{parseFloat(fee).toFixed(8)} BTC</span>
+                </div>
+                <div className="flex justify-between font-medium">
+                  <span>Total with Fee:</span>
+                  <span>{totalWithFee.toFixed(8)} BTC</span>
+                </div>
+              </div>
+              
+              {!hasSufficientBalance && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Insufficient Balance</AlertTitle>
+                  <AlertDescription>
+                    Your current wallet balance ({formatBitcoin(wallet.balance)} BTC) is not enough to cover this transaction.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+          
+          {/* Step 2: Review Transaction */}
+          {currentStep === 2 && (
+            <div className="space-y-6">
+              <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+                <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <AlertTitle>Review Transaction</AlertTitle>
+                <AlertDescription>
+                  Please verify all transaction details before creating the transaction.
+                  Once created, signers will need to approve it.
+                </AlertDescription>
+              </Alert>
+              
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Transaction Summary</h3>
+                
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-muted/50">
+                        <th className="py-3 px-4 text-left text-sm font-medium">Recipient</th>
+                        <th className="py-3 px-4 text-left text-sm font-medium">Label</th>
+                        <th className="py-3 px-4 text-right text-sm font-medium">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recipients.map((recipient, index) => (
+                        <tr key={recipient.id} className="border-t">
+                          <td className="py-3 px-4 text-sm font-mono break-all">
+                            {recipient.address.substring(0, 10)}...{recipient.address.substring(recipient.address.length - 10)}
+                          </td>
+                          <td className="py-3 px-4 text-sm">
+                            {recipient.label || "-"}
+                          </td>
+                          <td className="py-3 px-4 text-sm text-right">
+                            {parseFloat(recipient.amount).toFixed(8)} BTC
+                          </td>
+                        </tr>
+                      ))}
+                      
+                      <tr className="border-t bg-muted/30">
+                        <td colSpan={2} className="py-3 px-4 text-sm font-medium">
+                          Network Fee
+                        </td>
+                        <td className="py-3 px-4 text-sm text-right">
+                          {parseFloat(fee).toFixed(8)} BTC
+                        </td>
+                      </tr>
+                      
+                      <tr className="border-t bg-muted/50">
+                        <td colSpan={2} className="py-3 px-4 text-sm font-medium">
+                          Total
+                        </td>
+                        <td className="py-3 px-4 text-sm font-medium text-right">
+                          {totalWithFee.toFixed(8)} BTC
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Multi-Signature Approval</h3>
+                
+                <div className="p-4 border rounded-lg bg-muted/30 space-y-3">
+                  <p className="text-sm">
+                    This transaction requires {wallet.scheme.split(" ")[0]} signatures from the following signers:
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {wallet.signers.map((signer, index) => (
+                      <Badge 
+                        key={index} 
+                        variant={signer.status === "active" ? "default" : "secondary"}
+                        className="font-normal"
+                      >
+                        {signer.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Step 3: Transaction Created */}
+          {currentStep === 3 && (
+            <div className="space-y-6">
+              <div className="text-center space-y-4 py-4">
+                <div className="w-20 h-20 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto">
+                  <Check className="h-10 w-10 text-green-600 dark:text-green-400" />
+                </div>
+                <h3 className="text-xl font-medium">Transaction Created</h3>
+                <p className="text-muted-foreground max-w-md mx-auto">
+                  The transaction has been created and is now waiting for approval from the required signers.
+                </p>
+              </div>
+              
+              <div className="border rounded-lg p-4">
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Transaction ID</p>
+                  <p className="font-mono font-medium">{transactionId}</p>
+                </div>
+              </div>
+              
+              <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+                <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <AlertTitle>Next Steps</AlertTitle>
+                <AlertDescription>
+                  <p className="mb-2">
+                    To complete this transaction, follow these steps:
+                  </p>
+                  <ol className="list-decimal pl-5 space-y-1">
+                    <li>Notify the required signers to review and approve the transaction</li>
+                    <li>Each signer will need to connect their hardware wallet to sign</li>
+                    <li>Once {wallet.scheme.split(" ")[0]} signatures are collected, the transaction will be broadcast</li>
+                  </ol>
+                </AlertDescription>
+              </Alert>
+              
+              <div className="p-4 border rounded-lg bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <h4 className="font-medium">Approval Status</h4>
+                    <p className="text-sm text-muted-foreground">
+                      0 of {wallet.scheme.split(" ")[0]} required signatures collected
+                    </p>
+                  </div>
+                  <Button onClick={() => router.push(`/user/wallet/${walletId}/transactions/${transactionId}`)}>
+                    View Details
+                  </Button>
+                </div>
+                <Progress value={0} className="h-2 mt-4" />
+              </div>
+            </div>
+          )}
+        </CardContent>
+        
+        <CardFooter className="border-t p-6 flex justify-between">
+          {currentStep < 3 ? (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (currentStep > 1) {
+                    setCurrentStep(currentStep - 1);
+                  } else {
+                    router.push(`/user/wallet/${walletId}`);
+                  }
+                }}
+              >
+                <ChevronLeft className="h-4 w-4 mr-2" />
+                {currentStep === 1 ? "Cancel" : "Back"}
+              </Button>
+              
+              <Button
+                onClick={() => {
+                  if (currentStep === 1) {
+                    setCurrentStep(2);
+                  } else if (currentStep === 2) {
+                    handleCreateTransaction();
+                  }
+                }}
+                disabled={!isFormValid() || isCreatingTransaction}
+              >
+                {currentStep === 1 ? "Continue" : isCreatingTransaction ? "Creating..." : "Create Transaction"}
+                {isCreatingTransaction ? (
+                  <div className="ml-2 animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                )}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => router.push(`/user/wallet/${walletId}`)}
+              >
+                Return to Wallet
+              </Button>
+              
+              <Button
+                onClick={() => router.push(`/user/wallet/${walletId}/transactions/${transactionId}`)}
+              >
+                View Transaction Details
+                <ArrowRight className="h-4 w-4 ml-2" />
+              </Button>
+            </>
+          )}
+        </CardFooter>
+      </Card>
+    </div>
+  );
+}

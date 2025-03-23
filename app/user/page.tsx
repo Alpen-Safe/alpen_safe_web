@@ -193,12 +193,16 @@ export default async function ProtectedPage() {
                     </div>
 
                     <div className="flex gap-2 sm:self-start">
-                      <Button variant="outline" size="sm">
-                        Details
-                      </Button>
-                      <Button size="sm">
-                        Send
-                      </Button>
+                      <Link href={`/user/wallet/${wallet.id}`}>
+                        <Button variant="outline" size="sm">
+                          Details
+                        </Button>
+                      </Link>
+                      <Link href={`/user/wallet/${wallet.id}/send`}>
+                        <Button size="sm">
+                          Send
+                        </Button>
+                      </Link>
                     </div>
                   </div>
 
