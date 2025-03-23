@@ -61,9 +61,6 @@ export default async function RootLayout({
                           Dashboard
                         </Link>
                         <Link href="#" className="text-sm hover:text-blue-600 transition-colors">
-                          Transactions
-                        </Link>
-                        <Link href="#" className="text-sm hover:text-blue-600 transition-colors">
                           Support
                         </Link>
                       </div>
