@@ -112,7 +112,7 @@ export default async function ProtectedPage() {
             Manage your secure Bitcoin multi-signature wallets
           </p>
         </div>
-        <Link href="/create-wallet">
+        <Link href="/user/wallet/create">
           <Button className="font-medium">
             <Plus className="mr-2 h-4 w-4" />
             Create New Wallet
@@ -254,7 +254,7 @@ export default async function ProtectedPage() {
                 Set up a new multi-signature wallet and invite trusted signers
               </p>
             </div>
-            <Link href="/create-wallet">
+            <Link href="/user/wallet/create">
               <Button variant="secondary" className="font-medium whitespace-nowrap">
                 Create Wallet
                 <ChevronRight className="ml-2 h-4 w-4" />

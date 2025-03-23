@@ -423,7 +423,7 @@ export default function CreateWalletPage() {
     setTimeout(() => {
       setIsCreatingWallet(false);
       // Redirect to wallet dashboard or success page
-      router.push("/create-wallet/success");
+      router.push("/user/wallet/create/success");
     }, 2000);
   };
   
