@@ -52,28 +52,45 @@ import {
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 
+// Define types
+type SignatureScheme = "2of3" | "3of5";
+type ConnectionState = "disconnected" | "connecting" | "verifying" | "connected" | "error";
+
+// Hardware wallet type
+interface HardwareWallet {
+  id: string;
+  name: string;
+}
+
+// Signature type
+interface Signature {
+  publicKey: string;
+  device: string;
+  dateCollected: string;
+}
+
 export default function CreateWalletPage() {
   const router = useRouter();
   
   // State for multi-step form
-  const [currentStep, setCurrentStep] = useState(1);
-  const [walletName, setWalletName] = useState("");
-  const [signaturesScheme, setSignaturesScheme] = useState("2of3");
-  const [collectedSignatures, setCollectedSignatures] = useState([]);
-  const [isCreatingWallet, setIsCreatingWallet] = useState(false);
+  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [walletName, setWalletName] = useState<string>("");
+  const [signaturesScheme, setSignaturesScheme] = useState<SignatureScheme>("2of3");
+  const [collectedSignatures, setCollectedSignatures] = useState<Signature[]>([]);
+  const [isCreatingWallet, setIsCreatingWallet] = useState<boolean>(false);
   
   // State for device connection modal
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [currentSignatureIndex, setCurrentSignatureIndex] = useState(0);
-  const [selectedDeviceType, setSelectedDeviceType] = useState("");
-  const [connectionState, setConnectionState] = useState("disconnected"); // disconnected, connecting, verifying, connected, error
-  const [deviceName, setDeviceName] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [currentSignatureIndex, setCurrentSignatureIndex] = useState<number>(0);
+  const [selectedDeviceType, setSelectedDeviceType] = useState<string>("");
+  const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
+  const [deviceName, setDeviceName] = useState<string>("");
   
   // Calculate total signatures needed based on scheme
   const totalSignatures = signaturesScheme === "2of3" ? 2 : 4; // For 3of5, we need 4 user signatures + 1 Alpen signature
   
   // Hardware wallet options
-  const HARDWARE_WALLETS = [
+  const HARDWARE_WALLETS: HardwareWallet[] = [
     { id: "ledger-nano-x", name: "Ledger Nano X" },
     { id: "ledger-nano-s", name: "Ledger Nano S" },
     { id: "trezor-one", name: "Trezor One" },
@@ -82,21 +99,21 @@ export default function CreateWalletPage() {
   ];
   
   // Reset device connection modal state
-  const resetDeviceModal = () => {
+  const resetDeviceModal = (): void => {
     setConnectionState("disconnected");
     setSelectedDeviceType("");
     setDeviceName("");
   };
   
   // Open device connection modal
-  const openDeviceModal = (index) => {
+  const openDeviceModal = (index: number): void => {
     setCurrentSignatureIndex(index);
     resetDeviceModal();
     setIsModalOpen(true);
   };
   
   // Simulate device connection
-  const connectDevice = () => {
+  const connectDevice = (): void => {
     if (!selectedDeviceType) {
       return;
     }
@@ -114,9 +131,9 @@ export default function CreateWalletPage() {
         
         // Add to collected signatures
         const selectedDevice = HARDWARE_WALLETS.find(d => d.id === selectedDeviceType);
-        const newSignature = {
+        const newSignature: Signature = {
           publicKey: mockPublicKey,
-          device: deviceName || selectedDevice.name,
+          device: deviceName || (selectedDevice ? selectedDevice.name : "Unknown Device"),
           dateCollected: new Date().toISOString()
         };
         
@@ -127,7 +144,7 @@ export default function CreateWalletPage() {
   };
   
   // Handle confirmation of device connection
-  const confirmDeviceConnection = () => {
+  const confirmDeviceConnection = (): void => {
     setIsModalOpen(false);
     resetDeviceModal();
   };
@@ -163,7 +180,7 @@ export default function CreateWalletPage() {
           <Tabs 
             defaultValue="2of3"
             value={signaturesScheme}
-            onValueChange={setSignaturesScheme}
+            onValueChange={(value) => setSignaturesScheme(value as SignatureScheme)}
             className="w-full"
           >
             <TabsList className="grid grid-cols-2 w-full">
@@ -399,7 +416,7 @@ export default function CreateWalletPage() {
   );
   
   // Handle creation of wallet
-  const handleCreateWallet = () => {
+  const handleCreateWallet = (): void => {
     setIsCreatingWallet(true);
     
     // Simulate API call to create wallet
@@ -562,7 +579,7 @@ export default function CreateWalletPage() {
             {(connectionState === "error" || connectionState === "disconnected") && (
               <Button 
                 onClick={connectDevice}
-                disabled={!selectedDeviceType || connectionState === "connecting" || connectionState === "verifying"}
+                disabled={!selectedDeviceType}
               >
                 Connect Device
               </Button>
