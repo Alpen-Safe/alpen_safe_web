@@ -45,8 +45,8 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { ProgressSteps } from "@/components/progress-steps";
 
 // Mock wallet data type and example
 interface WalletData {
@@ -218,45 +218,14 @@ export default function SendTransactionPage() {
   
   // Render steps progress
   const renderProgress = () => (
-    <div className="mb-8">
-      <div className="flex items-center relative">
-        <div className="absolute left-0 right-0 h-1 bg-muted" style={{ top: '12px' }}></div>
-        <div 
-          className="absolute left-0 h-1 bg-blue-600 transition-all duration-300 ease-in-out" 
-          style={{ 
-            top: '12px', 
-            width: currentStep === 1 ? '0%' : currentStep === 2 ? '50%' : '100%' 
-          }}
-        ></div>
-        
-        <div className="flex-1 flex flex-col items-center relative z-10">
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-            currentStep >= 1 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-          }`}>
-            {currentStep > 1 ? <Check className="h-3 w-3" /> : <span className="text-xs">1</span>}
-          </div>
-          <span className="text-xs mt-2 text-muted-foreground">Recipients</span>
-        </div>
-        
-        <div className="flex-1 flex flex-col items-center relative z-10">
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-            currentStep >= 2 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-          }`}>
-            {currentStep > 2 ? <Check className="h-3 w-3" /> : <span className="text-xs">2</span>}
-          </div>
-          <span className="text-xs mt-2 text-muted-foreground">Review</span>
-        </div>
-        
-        <div className="flex-1 flex flex-col items-center relative z-10">
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-            currentStep >= 3 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-          }`}>
-            <span className="text-xs">3</span>
-          </div>
-          <span className="text-xs mt-2 text-muted-foreground">Approve</span>
-        </div>
-      </div>
-    </div>
+    <ProgressSteps
+      steps={[
+        { label: "Recipients", icon: Users },
+        { label: "Review", icon: Shield },
+        { label: "Approve", icon: Check }
+      ]}
+      currentStep={currentStep}
+    />
   );
   
   return (

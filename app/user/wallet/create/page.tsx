@@ -10,7 +10,9 @@ import {
   Check,
   ArrowRight,
   AlertCircle,
-  Wallet
+  Wallet,
+  Settings,
+  FileCheck
 } from "lucide-react";
 import { 
   Card, 
@@ -51,6 +53,7 @@ import {
   SelectValue
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import { ProgressSteps } from "@/components/progress-steps";
 
 // Define types
 type SignatureScheme = "2of3" | "3of5";
@@ -96,6 +99,13 @@ export default function CreateWalletPage() {
     { id: "trezor-one", name: "Trezor One" },
     { id: "trezor-t", name: "Trezor Model T" },
     { id: "coldcard", name: "Coldcard" }
+  ];
+  
+  // Define steps for the progress bar
+  const steps = [
+    { label: "Configure", icon: Settings },
+    { label: "Signatures", icon: KeyRound },
+    { label: "Review", icon: FileCheck }
   ];
   
   // Reset device connection modal state
@@ -427,54 +437,6 @@ export default function CreateWalletPage() {
     }, 2000);
   };
   
-  // Redesigned progress bar function that properly connects the steps
-  const renderProgress = () => (
-    <div className="mb-8">
-      {/* Container for progress steps */}
-      <div className="flex items-center relative">
-        {/* Line that runs through all steps */}
-        <div className="absolute left-0 right-0 h-1 bg-muted" style={{ top: '12px' }}></div>
-        <div 
-          className="absolute left-0 h-1 bg-blue-600 transition-all duration-300 ease-in-out" 
-          style={{ 
-            top: '12px', 
-            width: currentStep === 1 ? '0%' : currentStep === 2 ? '50%' : '100%' 
-          }}
-        ></div>
-        
-        {/* Step 1 */}
-        <div className="flex-1 flex flex-col items-center relative z-10">
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-            currentStep >= 1 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-          }`}>
-            {currentStep > 1 ? <Check className="h-3 w-3" /> : <span className="text-xs">1</span>}
-          </div>
-          <span className="text-xs mt-2 text-muted-foreground">Configure</span>
-        </div>
-        
-        {/* Step 2 */}
-        <div className="flex-1 flex flex-col items-center relative z-10">
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-            currentStep >= 2 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-          }`}>
-            {currentStep > 2 ? <Check className="h-3 w-3" /> : <span className="text-xs">2</span>}
-          </div>
-          <span className="text-xs mt-2 text-muted-foreground">Signatures</span>
-        </div>
-        
-        {/* Step 3 */}
-        <div className="flex-1 flex flex-col items-center relative z-10">
-          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-            currentStep >= 3 ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-          }`}>
-            <span className="text-xs">3</span>
-          </div>
-          <span className="text-xs mt-2 text-muted-foreground">Review</span>
-        </div>
-      </div>
-    </div>
-  );
-  
   // Device connection modal
   const renderDeviceConnectionModal = () => (
     <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
@@ -617,7 +579,7 @@ export default function CreateWalletPage() {
         </p>
       </div>
 
-      {renderProgress()}
+      <ProgressSteps steps={steps} currentStep={currentStep} />
       
       <Card className="mb-8">
         <CardContent className="pt-6 pb-6">
