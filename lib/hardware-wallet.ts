@@ -8,6 +8,7 @@ import AppBtc from '@ledgerhq/hw-app-btc';
 import TrezorConnect from '@trezor/connect-web';
 import * as ecc from 'tiny-secp256k1';
 import { BIP32Factory } from 'bip32';
+import { AppClient } from '@ledgerhq/hw-app-btc/newops/appClient';
 
 // Initialize Bitcoin libraries
 bitcoin.initEccLib(ecc);
@@ -34,7 +35,7 @@ export interface HardwareWalletInterface {
 // Ledger wallet implementation
 export class LedgerWallet implements HardwareWalletInterface {
   private transport: Transport | null = null;
-  private app: AppBtc | null = null;
+  private app: AppClient | null = null;
   private network: bitcoin.networks.Network;
   private addressFormat: AddressFormat;
 
@@ -55,10 +56,7 @@ export class LedgerWallet implements HardwareWalletInterface {
       const currency = this.network === bitcoin.networks.bitcoin ? 'bitcoin' : 'bitcoin_testnet';
       console.log('using currency:', currency);
       
-      this.app = new AppBtc({ 
-        transport: this.transport,
-        currency: currency
-      });
+      this.app = new AppClient(this.transport);
       
       return true;
     } catch (e) {
@@ -97,14 +95,20 @@ export class LedgerWallet implements HardwareWalletInterface {
       throw new Error('Ledger not connected');
     }
 
+
     try {
       // Always use the standard xpub version that Ledger supports
-      const xpubVersion = this.getXPubVersion();
-      
-      const result = await this.app.getWalletXpub({
-        path,
-        xpubVersion
-      });
+      // const xpubVersion = this.getXPubVersion();
+
+      const pathElements = path
+        .split('/')
+        .map(x => x.replace('m', '').replace("'", ''))
+        .filter(x => x !== '')
+        .map(x => Number(x));
+
+      console.log('pathElements', pathElements);
+
+      const result = await this.app.getExtendedPubkey(true, pathElements);
 
       // If needed, the xpub can be converted to the appropriate format
       // after receiving it from the device using a conversion function
