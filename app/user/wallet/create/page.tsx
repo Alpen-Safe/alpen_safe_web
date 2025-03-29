@@ -81,6 +81,7 @@ interface xPub {
   device: string;
   dateCollected: string;
   derivationPath: string;
+  label: string | null;
 }
 
 export default function CreateWalletPage() {
@@ -164,7 +165,8 @@ export default function CreateWalletPage() {
         xPub: xpub,
         device: selectedDeviceType,
         derivationPath: derivationPath,
-        dateCollected: new Date().toISOString()
+        dateCollected: new Date().toISOString(),
+        label: deviceName || null
       }]);
   
       setConnectionState("connected");

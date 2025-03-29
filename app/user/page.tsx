@@ -70,6 +70,9 @@ const mockWallets = [
 
 export default async function ProtectedPage() {
   const supabase = await createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  
+  console.log('session', session);
 
   const {
     data: { user },
