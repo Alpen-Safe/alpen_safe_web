@@ -4,7 +4,7 @@ import * as bitcoin from 'bitcoinjs-lib';
 import Transport from '@ledgerhq/hw-transport';
 import TransportWebUSB from '@ledgerhq/hw-transport-webusb';
 import TransportWebHID from '@ledgerhq/hw-transport-webhid';
-import AppBtc from '@ledgerhq/hw-app-btc';
+import { AppClient, DefaultWalletPolicy, WalletPolicy } from 'ledger-bitcoin';
 import TrezorConnect from '@trezor/connect-web';
 import * as ecc from 'tiny-secp256k1';
 import { BIP32Factory } from 'bip32';
@@ -27,14 +27,14 @@ export interface HardwareWalletOptions {
 export interface HardwareWalletInterface {
   connect(): Promise<boolean>;
   disconnect(): Promise<void>;
-  getPublicKey(path: string): Promise<{ xpub: string }>;
+  getXPub(path: string): Promise<{ xpub: string }>;
   getWalletType(): WalletType;
 }
 
 // Ledger wallet implementation
 export class LedgerWallet implements HardwareWalletInterface {
   private transport: Transport | null = null;
-  private app: AppBtc | null = null;
+  private app: AppClient | null = null;
   private network: bitcoin.networks.Network;
   private addressFormat: AddressFormat;
 
@@ -55,10 +55,9 @@ export class LedgerWallet implements HardwareWalletInterface {
       const currency = this.network === bitcoin.networks.bitcoin ? 'bitcoin' : 'bitcoin_testnet';
       console.log('using currency:', currency);
       
-      this.app = new AppBtc({ 
-        transport: this.transport,
-        currency: currency
-      });
+      this.app = new AppClient(this.transport);
+      const version = await this.app.getAppAndVersion();
+      console.log('Ledger app version:', version);
       
       return true;
     } catch (e) {
@@ -92,22 +91,13 @@ export class LedgerWallet implements HardwareWalletInterface {
     }
   }
 
-  async getPublicKey(path: string): Promise<{ xpub: string }> {
+  async getXPub(path: string): Promise<{ xpub: string }> {
     if (!this.app) {
       throw new Error('Ledger not connected');
     }
 
-    try {
-      // Always use the standard xpub version that Ledger supports
-      const xpubVersion = this.getXPubVersion();
-      
-      const result = await this.app.getWalletXpub({
-        path,
-        xpubVersion
-      });
-
-      // If needed, the xpub can be converted to the appropriate format
-      // after receiving it from the device using a conversion function
+    try {      
+      const result = await this.app.getExtendedPubkey(path, true);
       
       return {
         xpub: result
@@ -165,7 +155,7 @@ export class TrezorWallet implements HardwareWalletInterface {
     return 'trezor';
   }
 
-  async getPublicKey(path: string): Promise<{ xpub: string }> {
+  async getXPub(path: string): Promise<{ xpub: string }> {
     try {
       const result = await TrezorConnect.getPublicKey({
         path,
@@ -212,7 +202,7 @@ export async function exportPublicKey(
   
   try {
     await wallet.connect();
-    const result = await wallet.getPublicKey(path);
+    const result = await wallet.getXPub(path);
     return result;
   } finally {
     await wallet.disconnect();
