@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { exportPublicKey, WalletType, NetworkType, AddressFormat } from '@/lib/hardware-wallet';
+import { WalletType, NetworkType, AddressFormat } from '@/lib/types';
+import { exportPublicKey } from '@/lib/hardware-wallet';
 
 export default function HardwareWalletDebugPage() {
   const [walletType, setWalletType] = useState<WalletType>('ledger');
