@@ -8,15 +8,13 @@ import { AppClient, DefaultWalletPolicy, WalletPolicy } from 'ledger-bitcoin';
 import TrezorConnect from '@trezor/connect-web';
 import * as ecc from 'tiny-secp256k1';
 import { BIP32Factory } from 'bip32';
+import { WalletType, NetworkType, AddressFormat } from './types';
 
 // Initialize Bitcoin libraries
 bitcoin.initEccLib(ecc);
 const bip32 = BIP32Factory(ecc);
 
 // Types
-export type WalletType = 'ledger' | 'trezor';
-export type NetworkType = 'mainnet' | 'testnet';
-export type AddressFormat = 'bech32';
 
 export interface HardwareWalletOptions {
   network?: NetworkType;
@@ -124,7 +122,7 @@ export class TrezorWallet implements HardwareWalletInterface {
           email: 'developer@example.com',
           appUrl: 'https://example.com'
         },
-        debug: true,
+        // debug: true, enable for debugging
         lazyLoad: true,
         coreMode: 'auto',
       });
@@ -150,6 +148,7 @@ export class TrezorWallet implements HardwareWalletInterface {
 
   async getXPub(path: string): Promise<{ xpub: string }> {
     try {
+      console.log('getting xpub from trezor', path, this.network);
       const result = await TrezorConnect.getPublicKey({
         path,
         coin: this.network === bitcoin.networks.bitcoin ? 'btc' : 'testnet',
@@ -200,4 +199,14 @@ export async function exportPublicKey(
   } finally {
     await wallet.disconnect();
   }
+}
+
+export function getXPubDerivationPath(network: NetworkType, account: number) {
+  if (network === 'mainnet') {
+    return `m/48'/0'/${account}'/2'`;
+  } else if (network === 'testnet') {
+    return `m/48'/1'/${account}'/2'`;
+  }
+
+  throw new Error('Unsupported network');
 }

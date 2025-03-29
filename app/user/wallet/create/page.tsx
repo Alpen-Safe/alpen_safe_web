@@ -12,7 +12,8 @@ import {
   AlertCircle,
   Wallet,
   Settings,
-  FileCheck
+  FileCheck,
+  InfoIcon
 } from "lucide-react";
 import { 
   Card, 
@@ -54,6 +55,15 @@ import {
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { ProgressSteps } from "@/components/progress-steps";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { NEXT_PUBLIC_NETWORK } from "@/lib/conf";
+import { WalletType } from "@/lib/types";
+import { exportPublicKey, getXPubDerivationPath } from "@/lib/hardware-wallet";
 
 // Define types
 type SignatureScheme = "2of3" | "3of5";
@@ -66,10 +76,11 @@ interface HardwareWallet {
 }
 
 // Signature type
-interface Signature {
-  publicKey: string;
+interface xPub {
+  xPub: string;
   device: string;
   dateCollected: string;
+  derivationPath: string;
 }
 
 export default function CreateWalletPage() {
@@ -79,26 +90,25 @@ export default function CreateWalletPage() {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [walletName, setWalletName] = useState<string>("");
   const [signaturesScheme, setSignaturesScheme] = useState<SignatureScheme>("2of3");
-  const [collectedSignatures, setCollectedSignatures] = useState<Signature[]>([]);
+  const [collectedXPubs, setCollectedXPubs] = useState<xPub[]>([]);
   const [isCreatingWallet, setIsCreatingWallet] = useState<boolean>(false);
   
   // State for device connection modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [currentSignatureIndex, setCurrentSignatureIndex] = useState<number>(0);
-  const [selectedDeviceType, setSelectedDeviceType] = useState<string>("");
+  const [selectedDeviceType, setSelectedDeviceType] = useState<string | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
   const [deviceName, setDeviceName] = useState<string>("");
+  const [derivationPath, setDerivationPath] = useState<string>(getXPubDerivationPath(NEXT_PUBLIC_NETWORK, 0)); // first account by default
+  const [errorMessage, setErrorMessage] = useState<string>("");
   
   // Calculate total signatures needed based on scheme
   const totalSignatures = signaturesScheme === "2of3" ? 2 : 4; // For 3of5, we need 4 user signatures + 1 Alpen signature
   
   // Hardware wallet options
   const HARDWARE_WALLETS: HardwareWallet[] = [
-    { id: "ledger-nano-x", name: "Ledger Nano X" },
-    { id: "ledger-nano-s", name: "Ledger Nano S" },
-    { id: "trezor-one", name: "Trezor One" },
-    { id: "trezor-t", name: "Trezor Model T" },
-    { id: "coldcard", name: "Coldcard" }
+    { id: "ledger", name: "Ledger" },
+    { id: "trezor", name: "Trezor" }
   ];
   
   // Define steps for the progress bar
@@ -111,8 +121,9 @@ export default function CreateWalletPage() {
   // Reset device connection modal state
   const resetDeviceModal = (): void => {
     setConnectionState("disconnected");
-    setSelectedDeviceType("");
+    setSelectedDeviceType(null);
     setDeviceName("");
+    setErrorMessage("");
   };
   
   // Open device connection modal
@@ -123,34 +134,45 @@ export default function CreateWalletPage() {
   };
   
   // Simulate device connection
-  const connectDevice = (): void => {
+  const connectDevice = async (): Promise<void> => {
     if (!selectedDeviceType) {
       return;
     }
     
     setConnectionState("connecting");
-    
-    // Simulate connection process
-    setTimeout(() => {
-      setConnectionState("verifying");
-      
-      // Simulate signature verification
-      setTimeout(() => {
-        // Generate mock public key
-        const mockPublicKey = "xpub6CUGRUonZSQ4TWtT" + Math.random().toString(36).substring(2, 15);
-        
-        // Add to collected signatures
-        const selectedDevice = HARDWARE_WALLETS.find(d => d.id === selectedDeviceType);
-        const newSignature: Signature = {
-          publicKey: mockPublicKey,
-          device: deviceName || (selectedDevice ? selectedDevice.name : "Unknown Device"),
-          dateCollected: new Date().toISOString()
-        };
-        
-        setCollectedSignatures([...collectedSignatures, newSignature]);
-        setConnectionState("connected");
-      }, 1500);
-    }, 2000);
+    setErrorMessage("");
+
+    console.log('selectedDeviceType', selectedDeviceType);
+
+    try {
+      const options = {
+        network: NEXT_PUBLIC_NETWORK,
+      };
+      const { xpub } = await exportPublicKey(selectedDeviceType as WalletType, derivationPath, options);
+
+      console.log('collected xpub', xpub);
+
+      for (const x of collectedXPubs) {
+        if (x.xPub === xpub) {
+          setConnectionState("error");
+          setErrorMessage("Duplicate device detected. Please connect a different device.");
+          return;
+        }
+      }
+  
+      setCollectedXPubs([...collectedXPubs, {
+        xPub: xpub,
+        device: selectedDeviceType,
+        derivationPath: derivationPath,
+        dateCollected: new Date().toISOString()
+      }]);
+  
+      setConnectionState("connected");
+    } catch (error) {
+      console.error('Error collecting xpub', error);
+      setConnectionState("error");
+      setErrorMessage(error instanceof Error ? error.message : "Failed to connect to device. Please try again.");
+    }
   };
   
   // Handle confirmation of device connection
@@ -256,19 +278,19 @@ export default function CreateWalletPage() {
       <div className="space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="font-medium text-lg">
-            {collectedSignatures.length}/{totalSignatures} Signatures Collected
+            {collectedXPubs.length}/{totalSignatures} Signatures Collected
           </h3>
           <Badge variant="outline">
             {signaturesScheme === "2of3" ? "2-of-3" : "3-of-5"} Setup
           </Badge>
         </div>
         
-        <Progress value={(collectedSignatures.length / totalSignatures) * 100} className="h-2" />
+        <Progress value={(collectedXPubs.length / totalSignatures) * 100} className="h-2" />
         
         <div className="space-y-4 mt-4">
           {Array.from({ length: totalSignatures }).map((_, index) => {
-            const isComplete = index < collectedSignatures.length;
-            const isCurrent = index === collectedSignatures.length;
+            const isComplete = index < collectedXPubs.length;
+            const isCurrent = index === collectedXPubs.length;
             
             return (
               <Card 
@@ -294,13 +316,13 @@ export default function CreateWalletPage() {
                           Signature {index + 1}
                           {isComplete && (
                             <Badge variant="outline" className="ml-2">
-                              {collectedSignatures[index].device}
+                              {collectedXPubs[index].device}
                             </Badge>
                           )}
                         </h4>
                         <p className="text-sm text-muted-foreground">
                           {isComplete 
-                            ? `Generated on ${new Date(collectedSignatures[index].dateCollected).toLocaleDateString()}`
+                            ? `Generated on ${new Date(collectedXPubs[index].dateCollected).toLocaleDateString()}`
                             : isCurrent 
                               ? "Ready to connect" 
                               : "Waiting for previous signature"
@@ -380,7 +402,7 @@ export default function CreateWalletPage() {
           <div className="border-t pt-4">
             <p className="text-sm text-muted-foreground mb-2">Signatures</p>
             <div className="space-y-2">
-              {collectedSignatures.map((sig, index) => (
+              {collectedXPubs.map((sig, index) => (
                 <div key={index} className="flex items-center gap-2">
                   <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
                     <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
@@ -428,6 +450,8 @@ export default function CreateWalletPage() {
   // Handle creation of wallet
   const handleCreateWallet = (): void => {
     setIsCreatingWallet(true);
+
+    console.log('collectedXPubs', collectedXPubs);
     
     // Simulate API call to create wallet
     setTimeout(() => {
@@ -452,7 +476,7 @@ export default function CreateWalletPage() {
           <div className="space-y-2">
             <Label htmlFor="device-type">Select Hardware Wallet</Label>
             <Select 
-              value={selectedDeviceType} 
+              value={selectedDeviceType || undefined} 
               onValueChange={setSelectedDeviceType}
               disabled={connectionState === "connecting" || connectionState === "verifying" || connectionState === "connected"}
             >
@@ -470,24 +494,62 @@ export default function CreateWalletPage() {
           </div>
           
           {(connectionState === "disconnected" || connectionState === "error") && (
-            <div className="space-y-2">
-              <Label htmlFor="device-name">Device Label (Optional)</Label>
-              <Input 
-                id="device-name" 
-                placeholder="e.g., Office Ledger, Backup Trezor"
-                value={deviceName}
-                onChange={(e) => setDeviceName(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Add a label to help identify this device later
-              </p>
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="device-name">Device Label (Optional)</Label>
+                <Input 
+                  id="device-name" 
+                  placeholder="e.g., Office Ledger, Backup Trezor"
+                  value={deviceName}
+                  onChange={(e) => setDeviceName(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Add a label to help identify this device later
+                </p>
+              </div>
+              
+              <div className="mt-6 pt-4 border-t border-muted">
+                <p className="text-xs font-medium text-muted-foreground mb-3">ADVANCED</p>
+                <div className="space-y-2 opacity-70">
+                  <Label htmlFor="derivation-path" className="text-muted-foreground">Derivation Path</Label>
+                  <Input 
+                    id="derivation-path" 
+                    value={derivationPath}
+                    onChange={(e) => setDerivationPath(e.target.value)}
+                    className="border-muted"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    BIP48 derivation path that will be requested from your device
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger className="flex items-center text-xs text-muted-foreground">
+                          <span>BIP48 Path Structure</span>
+                          <InfoIcon className="h-3 w-3 ml-1" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-80 p-3 bg-card border border-border shadow-md">
+                          <p className="font-medium mb-1 text-primary">Derivation Path Structure for xPubs:</p>
+                          <p className="text-sm text-foreground">m / purpose' / coin_type' / account' / script_type'</p>
+                          <ul className="text-xs mt-2 space-y-1 text-muted-foreground">
+                            <li><strong className="text-foreground">purpose':</strong> BIP48 = 48'</li>
+                            <li><strong className="text-foreground">coin_type':</strong> Bitcoin = 0' (mainnet) or 1' (testnet)</li>
+                            <li><strong className="text-foreground">account':</strong> User account number</li>
+                            <li><strong className="text-foreground">script_type':</strong> Multi-signature type (1' for Nested Segwit, 2' for Native Segwit)</li>
+                          </ul>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                </div>
+              </div>
+            </>
           )}
           
           {connectionState === "connecting" && (
             <div className="flex justify-center items-center p-6">
               <div className="text-center space-y-4">
-                <div className="mx-auto">
+                <div className="flex justify-center">
                   <Wallet className="h-12 w-12 text-blue-600 dark:text-blue-400 animate-pulse" />
                 </div>
                 <div>
@@ -501,7 +563,7 @@ export default function CreateWalletPage() {
           {connectionState === "verifying" && (
             <div className="flex justify-center items-center p-6">
               <div className="text-center space-y-4">
-                <div className="mx-auto">
+                <div className="flex justify-center">
                   <KeyRound className="h-12 w-12 text-blue-600 dark:text-blue-400 animate-pulse" />
                 </div>
                 <div>
@@ -513,15 +575,35 @@ export default function CreateWalletPage() {
           )}
           
           {connectionState === "connected" && (
-            <div className="p-4 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-md">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                  <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+            <div className="p-6 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-md">
+              <div className="text-center space-y-4">
+                <div className="flex justify-center">
+                  <div className="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
+                    <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
+                  </div>
                 </div>
                 <div>
                   <h4 className="font-medium">Signature Generated</h4>
                   <p className="text-sm text-muted-foreground mt-1">
                     Public key collected successfully
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {connectionState === "error" && (
+            <div className="p-6 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-md">
+              <div className="text-center space-y-4">
+                <div className="flex justify-center">
+                  <div className="w-12 h-12 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center">
+                    <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-medium">Connection Error</h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {errorMessage || "An error occurred while connecting to your device."}
                   </p>
                 </div>
               </div>
@@ -602,7 +684,7 @@ export default function CreateWalletPage() {
               onClick={() => setCurrentStep(currentStep + 1)}
               disabled={
                 (currentStep === 1 && !walletName) ||
-                (currentStep === 2 && collectedSignatures.length < totalSignatures)
+                (currentStep === 2 && collectedXPubs.length < totalSignatures)
               }
             >
               Continue
