@@ -16,7 +16,7 @@ const bip32 = BIP32Factory(ecc);
 // Types
 export type WalletType = 'ledger' | 'trezor';
 export type NetworkType = 'mainnet' | 'testnet';
-export type AddressFormat = 'legacy' | 'p2sh' | 'bech32';
+export type AddressFormat = 'bech32';
 
 export interface HardwareWalletOptions {
   network?: NetworkType;
@@ -36,11 +36,9 @@ export class LedgerWallet implements HardwareWalletInterface {
   private transport: Transport | null = null;
   private app: AppClient | null = null;
   private network: bitcoin.networks.Network;
-  private addressFormat: AddressFormat;
 
   constructor(options: HardwareWalletOptions = {}) {
     this.network = options.network === 'testnet' ? bitcoin.networks.testnet : bitcoin.networks.bitcoin;
-    this.addressFormat = options.addressFormat || 'bech32';
   }
 
   async connect(): Promise<boolean> {
@@ -112,28 +110,23 @@ export class LedgerWallet implements HardwareWalletInterface {
 // Trezor wallet implementation
 export class TrezorWallet implements HardwareWalletInterface {
   private network: bitcoin.networks.Network;
-  private addressFormat: AddressFormat;
   private initialized: boolean = false;
 
   constructor(options: HardwareWalletOptions = {}) {
     this.network = options.network === 'testnet' ? bitcoin.networks.testnet : bitcoin.networks.bitcoin;
-    this.addressFormat = options.addressFormat || 'bech32';
   }
 
   async connect(): Promise<boolean> {
     try {
       // Make sure to use the correct initialization for the web version
       await TrezorConnect.init({
-        lazyLoad: false,
         manifest: {
           email: 'developer@example.com',
           appUrl: 'https://example.com'
         },
-        // Add this line for browser environments
-        connectSrc: 'https://connect.trezor.io/9/',
-        // If you're building a popup-less integration
-        popup: false,
-        // webusb: true
+        debug: true,
+        lazyLoad: true,
+        coreMode: 'auto',
       });
       this.initialized = true;
       return true;
