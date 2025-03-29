@@ -451,7 +451,11 @@ export default function CreateWalletPage() {
   const handleCreateWallet = (): void => {
     setIsCreatingWallet(true);
 
-    console.log('collectedXPubs', collectedXPubs);
+    // TODO: actually create the wallet here
+    // send the collectedXPubs to the backend
+    // backend will create the wallet and return the wallet id
+    // redirect to the wallet dashboard
+    console.log('collectedXPubs to be sent to backend', collectedXPubs);
     
     // Simulate API call to create wallet
     setTimeout(() => {
