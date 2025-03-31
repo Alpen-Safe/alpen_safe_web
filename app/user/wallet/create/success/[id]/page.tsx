@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { CheckCircle2, ArrowRight, Download, Copy, ClipboardCheck, Shield, Info, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +15,9 @@ import { Separator } from "@/components/ui/separator";
 
 export default function WalletSuccessPage() {
   const router = useRouter();
-  const [progress, setProgress] = useState(80);
+  const params = useParams();
+  const walletId = params?.id as string;
+  const [progress, setProgress] = useState(100);
   const [copyState, setCopyState] = useState({
     address: false,
     xpub: false
@@ -33,23 +35,6 @@ export default function WalletSuccessPage() {
     ],
     alpenRecoveryKey: "xpub6EuV9K2YRQMZrJCWQfLU8FDvTnisVKEgGJnXR6sQH7BD7fcZTHMdvsaMJ12WYTxAMF1qaxfT5jLYvUfxjQ6"
   });
-  
-  // Simulate wallet initialization progress
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((oldProgress) => {
-        if (oldProgress === 100) {
-          clearInterval(timer);
-          return 100;
-        }
-        return Math.min(oldProgress + 5, 100);
-      });
-    }, 500);
-
-    return () => {
-      clearInterval(timer);
-    };
-  }, []);
   
   // Handle copy to clipboard
   const handleCopy = (text: string, type: string) => {

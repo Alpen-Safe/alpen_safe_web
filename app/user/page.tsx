@@ -72,6 +72,7 @@ export default async function ProtectedPage() {
   const supabase = await createClient();
   const { data: { session } } = await supabase.auth.getSession();
   
+  // TODO: Remove this, find a way to get a session for development
   console.log('session', session);
 
   const {

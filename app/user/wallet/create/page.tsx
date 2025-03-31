@@ -61,9 +61,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { NEXT_PUBLIC_NETWORK } from "@/lib/conf";
+import { NEXT_PUBLIC_NETWORK, NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
 import { WalletType } from "@/lib/types";
 import { exportPublicKey, getXPubDerivationPath } from "@/lib/hardware-wallet";
+import BackendApi from "@/lib/api/backend";
+import { createClient } from "@/utils/supabase/client";
 
 // Define types
 type SignatureScheme = "2of3" | "3of5";
@@ -86,6 +88,8 @@ interface xPub {
 
 export default function CreateWalletPage() {
   const router = useRouter();
+  const supabase = createClient();
+  const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
   
   // State for multi-step form
   const [currentStep, setCurrentStep] = useState<number>(1);
@@ -93,6 +97,7 @@ export default function CreateWalletPage() {
   const [signaturesScheme, setSignaturesScheme] = useState<SignatureScheme>("2of3");
   const [collectedXPubs, setCollectedXPubs] = useState<xPub[]>([]);
   const [isCreatingWallet, setIsCreatingWallet] = useState<boolean>(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
   
   // State for device connection modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -382,6 +387,16 @@ export default function CreateWalletPage() {
         </AlertDescription>
       </Alert>
       
+      {walletError && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {walletError}
+          </AlertDescription>
+        </Alert>
+      )}
+      
       <Card>
         <CardHeader>
           <CardTitle>Wallet Summary</CardTitle>
@@ -450,21 +465,39 @@ export default function CreateWalletPage() {
   );
   
   // Handle creation of wallet
-  const handleCreateWallet = (): void => {
+  const handleCreateWallet = async () => {
     setIsCreatingWallet(true);
+    setWalletError(null);
 
-    // TODO: actually create the wallet here
-    // send the collectedXPubs to the backend
-    // backend will create the wallet and return the wallet id
-    // redirect to the wallet dashboard
     console.log('collectedXPubs to be sent to backend', collectedXPubs);
-    
-    // Simulate API call to create wallet
-    setTimeout(() => {
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      throw new Error('No session found');
+    }
+
+    try {
+      const res = await backendApi.create2of3Wallet({
+        walletName,
+        userXPubs: collectedXPubs.map((xpub) => ({
+          xpub: xpub.xPub,
+          path: xpub.derivationPath,
+          device: xpub.device,
+          label: xpub.label
+        }))
+      }, session.access_token);
+  
+      const walletId = res.walletId;
+
+      console.log('wallet created', walletId);
+
+      // redirect to the wallet dashboard
+      router.push(`/user/wallet/create/success/${walletId}`);
+    } catch (error) {
       setIsCreatingWallet(false);
-      // Redirect to wallet dashboard or success page
-      router.push("/user/wallet/create/success");
-    }, 2000);
+      setWalletError(error instanceof Error ? error.message : "Failed to create wallet. Please try again.");
+      console.error('Error creating wallet', error);
+    }
   };
   
   // Device connection modal

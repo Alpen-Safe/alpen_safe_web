@@ -8,7 +8,7 @@ type UserXPub = {
 }
 
 type Create2of3WalletRequest = {
-    name: string;
+    walletName: string;
     userXPubs: UserXPub[];
 }
 
@@ -30,7 +30,7 @@ class BackendApi extends BaseApi {
     }
 
     create2of3Wallet = (request: Create2of3WalletRequest, sessionJwt: string) => 
-        this.post<Create2of3WalletRequest, Create2of3WalletResponse>('/wallets/create2of3', request, this.authHeader(sessionJwt));
+        this.post<Create2of3WalletRequest, Create2of3WalletResponse>('/user/wallet/create/2-of-3', request, this.authHeader(sessionJwt));
 }
 
 export default BackendApi;
