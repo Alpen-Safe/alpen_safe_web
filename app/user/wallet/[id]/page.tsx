@@ -54,6 +54,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface WalletData {
   id: string;
@@ -311,14 +312,116 @@ export default function WalletDetailsPage() {
     return <Badge variant="outline" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">Confirmed</Badge>;
   };
 
-  // If wallet data is not loaded yet, show a loading state
+  // If wallet data is not loaded yet, show a skeleton loading state
   if (!wallet) {
     return (
-      <div className="flex justify-center items-center min-h-[50vh]">
-        <div className="text-center">
-          <div className="animate-spin h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading wallet details...</p>
+      <div className="flex flex-col gap-8">
+        {/* Header skeleton */}
+        <div className="flex flex-col md:flex-row justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" disabled>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <Skeleton className="h-9 w-48 mb-2" />
+              <div className="flex items-center gap-2 mt-1">
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-6 w-20" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-10 w-32" />
+          </div>
         </div>
+        
+        {/* Balance card skeleton */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <Skeleton className="h-4 w-32 mb-2" />
+                <Skeleton className="h-10 w-56 mb-1" />
+                <Skeleton className="h-6 w-36" />
+              </div>
+              
+              <div className="flex gap-2 self-end md:self-auto">
+                <Skeleton className="h-10 w-10" />
+                <Skeleton className="h-10 w-32" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        {/* Tabs skeleton */}
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-1 w-full max-w-[400px] h-10 rounded-lg overflow-hidden">
+            <Skeleton className="h-full rounded-l-lg" />
+            <Skeleton className="h-full rounded-r-lg" />
+          </div>
+          
+          {/* Transactions skeleton */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-9 w-24" />
+            </div>
+            
+            {/* Transaction cards skeleton */}
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="overflow-hidden">
+                <div className="border-l-4 border-gray-200 h-full">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="w-10 h-10 rounded-full" />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Skeleton className="h-5 w-24" />
+                          </div>
+                          <Skeleton className="h-4 w-32 mt-1" />
+                        </div>
+                      </div>
+                      
+                      <div className="text-right">
+                        <Skeleton className="h-5 w-28 mb-1" />
+                        <Skeleton className="h-4 w-20" />
+                      </div>
+                    </div>
+                    
+                    <div className="mt-4 pt-4 border-t">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+        
+        {/* Security info skeleton */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-start gap-3">
+              <Skeleton className="w-10 h-10 rounded-full" />
+              <div className="flex-1">
+                <Skeleton className="h-6 w-48 mb-2" />
+                <Skeleton className="h-4 w-full mb-1" />
+                <Skeleton className="h-4 w-3/4 mb-4" />
+                <div className="flex flex-wrap gap-2">
+                  <Skeleton className="h-6 w-16" />
+                  <Skeleton className="h-6 w-16" />
+                  <Skeleton className="h-6 w-16" />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }

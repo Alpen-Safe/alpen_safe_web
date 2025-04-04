@@ -1,86 +1,202 @@
-import { createClient } from "@/utils/supabase/server";
+"use client";
+
+import { createClient } from "@/utils/supabase/client";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Shield,
   Plus,
   Users,
-  ExternalLink,
   Clock,
   ChevronRight,
   Info,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import Link from "next/link";
+import SupabaseData from "@/lib/supabase-data";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { User } from "@supabase/supabase-js";
+import { Skeleton } from "@/components/ui/skeleton";
 
-// Mock data for wallets - in a real app, this would come from your Supabase database
-const mockWallets = [
-  {
-    id: "wallet-1",
-    name: "Company Treasury",
-    balance: 2.75893,
-    value: 166832.14,
-    scheme: "2 of 3",
-    signers: [
-      { name: "You", status: "active" },
-      { name: "John Doe", status: "active" },
-      { name: "Alice Smith", status: "active" },
-    ],
-    createdAt: "2024-12-10T10:30:00Z",
-    lastActivity: "2025-03-18T14:22:00Z",
-  },
-  {
-    id: "wallet-2",
-    name: "Personal Savings",
-    balance: 0.38271,
-    value: 23179.04,
-    scheme: "2 of 2",
-    signers: [
-      { name: "You", status: "active" },
-      { name: "Sarah Johnson", status: "active" },
-    ],
-    createdAt: "2025-01-05T08:15:00Z",
-    lastActivity: "2025-03-10T09:45:00Z",
-  },
-  {
-    id: "wallet-3",
-    name: "Inheritance Plan",
-    balance: 1.05492,
-    value: 63864.56,
-    scheme: "2 of 4",
-    signers: [
-      { name: "You", status: "active" },
-      { name: "Michael Chen", status: "active" },
-      { name: "Robert Taylor", status: "pending" },
-      { name: "Emma Wilson", status: "pending" },
-    ],
-    createdAt: "2025-02-18T16:20:00Z",
-    lastActivity: "2025-03-01T11:30:00Z",
-  },
-];
+// Define wallet type
+type Signer = {
+  name: string;
+  status: string;
+};
 
-export default async function ProtectedPage() {
-  const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
+type Wallet = {
+  id: string;
+  name: string;
+  balance: number;
+  value: number;
+  scheme: string;
+  signers: Signer[];
+  serverSigners: number;
+  createdAt: string;
+  lastActivity: string;
+};
+
+export default function ProtectedPage() {
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  const supabase = createClient();
+  const supabaseData = new SupabaseData(supabase);
+
+  useEffect(() => {
+    async function loadUserAndWallets() {
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (!user) {
+          router.push("/sign-in");
+          return;
+        }
+        
+        setUser(user);
+
+        const wallets = await supabaseData.getUserWallets();
+        console.log('user wallets', wallets);
+
+        const walletData = wallets.map((wallet) => ({
+          id: wallet.id,
+          name: wallet.name,
+          balance: 0, // TODO: get balance from supabase
+          value: 0, // TODO: calculate value from balance
+          scheme: `${wallet.m} of ${wallet.n}`,
+          signers: wallet.user_signers.map((signer) => ({
+            name: signer.public_keys.label || signer.public_keys.device,
+            status: 'active',
+          })),
+          serverSigners: wallet.server_signers,
+          createdAt: wallet.created_at,
+          lastActivity: wallet.created_at,
+        }));
+        
+        setWallets(walletData);
+      } catch (error) {
+        console.error("Error loading user data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    
+    loadUserAndWallets();
+  }, [router]);
   
-  // TODO: Remove this, find a way to get a session for development
-  console.log('session', session);
+  if (loading) {
+    return (
+      <div className="flex-1 w-full flex flex-col gap-12">
+        {/* Header and welcome section skeleton */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <Skeleton className="h-9 w-64 mb-2" />
+            <Skeleton className="h-5 w-80" />
+          </div>
+          <Skeleton className="h-10 w-36" />
+        </div>
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+        {/* Overview summary cards skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="overflow-hidden">
+              <CardHeader className="pb-2">
+                <Skeleton className="h-4 w-36 mb-1" />
+                <Skeleton className="h-8 w-28" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-4 w-24" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
 
+        {/* Wallets section skeleton */}
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <Skeleton className="h-7 w-40" />
+            <Skeleton className="h-9 w-20" />
+          </div>
+
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="overflow-hidden">
+                <div className="border-l-4 border-blue-600/30 dark:border-blue-400/30 h-full animate-pulse">
+                  <div className="p-6">
+                    <div className="flex flex-col sm:flex-row justify-between gap-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-6 w-40" />
+                          <Skeleton className="h-5 w-16" />
+                        </div>
+                        
+                        <div className="flex items-baseline gap-3">
+                          <Skeleton className="h-6 w-32" />
+                          <Skeleton className="h-4 w-24" />
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2 sm:self-start">
+                        <Skeleton className="h-9 w-20" />
+                        <Skeleton className="h-9 w-20" />
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex flex-col sm:flex-row gap-6">
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-4 w-24 mb-1" />
+                        <div className="flex flex-wrap gap-2">
+                          {[1, 2, 3].map((idx) => (
+                            <Skeleton key={idx} className="h-6 w-16" />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 flex-1">
+                        <Skeleton className="h-4 w-24 mb-1" />
+                        <div className="grid grid-cols-2 gap-y-1">
+                          <Skeleton className="h-4 w-16" />
+                          <Skeleton className="h-4 w-24" />
+                          <Skeleton className="h-4 w-20" />
+                          <Skeleton className="h-4 w-24" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Create wallet CTA skeleton */}
+        <Card className="bg-gradient-to-r from-blue-600/30 to-indigo-600/30 text-white border-none animate-pulse">
+          <CardContent className="pt-6">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="space-y-2">
+                <Skeleton className="h-6 w-56 bg-white/20" />
+                <Skeleton className="h-4 w-80 bg-white/20" />
+              </div>
+              <Skeleton className="h-10 w-32 bg-white/40" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  
   if (!user) {
-    return redirect("/sign-in");
+    return null; // Router will handle redirect
   }
 
   // Helper function to format Bitcoin amounts
@@ -130,12 +246,12 @@ export default async function ProtectedPage() {
           <CardHeader className="pb-2">
             <CardDescription>Total Bitcoin Balance</CardDescription>
             <CardTitle className="text-3xl">
-              {formatBitcoin(mockWallets.reduce((sum, w) => sum + w.balance, 0))} BTC
+              {formatBitcoin(wallets.reduce((sum, w) => sum + w.balance, 0))} BTC
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              {formatUSD(mockWallets.reduce((sum, w) => sum + w.value, 0))} USD
+              {formatUSD(wallets.reduce((sum, w) => sum + w.value, 0))} USD
             </p>
           </CardContent>
         </Card>
@@ -143,11 +259,11 @@ export default async function ProtectedPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Active Wallets</CardDescription>
-            <CardTitle className="text-3xl">{mockWallets.length}</CardTitle>
+            <CardTitle className="text-3xl">{wallets.length}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              Across {mockWallets.reduce((total, w) => total + w.signers.length, 0)} signers
+              Across {wallets.reduce((total, w) => total + w.signers.length, 0)} signers
             </p>
           </CardContent>
         </Card>
@@ -173,7 +289,7 @@ export default async function ProtectedPage() {
         </div>
 
         <div className="space-y-4">
-          {mockWallets.map((wallet) => (
+          {wallets.map((wallet) => (
             <Card key={wallet.id} className="overflow-hidden">
               <div className="border-l-4 border-blue-600 dark:border-blue-400 h-full">
                 <div className="p-6">
@@ -214,12 +330,12 @@ export default async function ProtectedPage() {
                     <div className="space-y-2 flex-1">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                         <Users size={16} />
-                        <span>Signers ({wallet.signers.length})</span>
+                        <span>Signers ({wallet.signers.length + wallet.serverSigners})</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {wallet.signers.map((signer, idx) => (
                           <Badge 
-                            key={idx} 
+                            key={`user-${idx}`} 
                             variant={signer.status === "active" ? "default" : "secondary"}
                             className="font-normal"
                           >
@@ -227,6 +343,17 @@ export default async function ProtectedPage() {
                             {signer.status === "pending" && (
                               <Clock className="ml-1 h-3 w-3" />
                             )}
+                          </Badge>
+                        ))}
+                        {/* Server signers (blurred) */}
+                        {Array.from({ length: wallet.serverSigners }).map((_, idx) => (
+                          <Badge
+                            key={`server-${idx}`}
+                            variant="secondary"
+                            className="font-normal opacity-80"
+                          >
+                            Alpen
+                            {/* <span className="ml-1 text-xs opacity-70">(server)</span> */}
                           </Badge>
                         ))}
                       </div>
