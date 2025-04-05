@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Shield, 
@@ -13,7 +13,12 @@ import {
   Wallet,
   Settings,
   FileCheck,
-  InfoIcon
+  InfoIcon,
+  Home,
+  Briefcase,
+  Smartphone,
+  Lock,
+  PenTool
 } from "lucide-react";
 import { 
   Card, 
@@ -105,6 +110,8 @@ export default function CreateWalletPage() {
   const [selectedDeviceType, setSelectedDeviceType] = useState<string | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
   const [deviceName, setDeviceName] = useState<string>("");
+  const [selectedLabelOption, setSelectedLabelOption] = useState<string>("Safe Key");
+  const [isCustomLabel, setIsCustomLabel] = useState<boolean>(false);
   const [derivationPath, setDerivationPath] = useState<string>(getXPubDerivationPath(NEXT_PUBLIC_NETWORK, 0)); // first account by default
   const [errorMessage, setErrorMessage] = useState<string>("");
   
@@ -124,17 +131,79 @@ export default function CreateWalletPage() {
     { label: "Review", icon: FileCheck }
   ];
   
+  // Make sure the UI properly refreshes when the collectedXPubs state changes
+  useEffect(() => {
+    console.log("Updated collectedXPubs:", collectedXPubs);
+    console.log("Current used labels:", getUsedLabels());
+  }, [collectedXPubs]);
+
+  // Check if a label is already used
+  const isLabelUsed = (label: string): boolean => {
+    if (!label || label === "Custom") return false;
+    // Check if this label exists in any of the collected XPubs
+    const usedLabels = getUsedLabels();
+    console.log(`Checking if label "${label}" is used among:`, usedLabels);
+    return usedLabels.includes(label);
+  };
+
+  // Get list of used labels
+  const getUsedLabels = (): string[] => {
+    return collectedXPubs
+      .map(xpub => xpub.label)
+      .filter((label): label is string => !!label);
+  };
+  
+  // Handle label selection
+  const handleLabelSelection = (value: string): void => {
+    setSelectedLabelOption(value);
+    
+    if (value === "Custom") {
+      setIsCustomLabel(true);
+      setDeviceName("");
+    } else {
+      setIsCustomLabel(false);
+      setDeviceName(value);
+    }
+  };
+  
   // Reset device connection modal state
   const resetDeviceModal = (): void => {
     setConnectionState("disconnected");
     setSelectedDeviceType(null);
     setDeviceName("");
-    setErrorMessage("");
+    
+    // Find the first unused label based on signature scheme
+    let defaultLabel = "";
+    if (signaturesScheme === "2of3") {
+      const options = ["Safe Key", "Home Key", "Office Key"];
+      defaultLabel = options.find(label => !isLabelUsed(label)) || "Custom";
+    } else {
+      const options = ["Office Key", "Home Key", "Phone Key", "Safe Key"];
+      defaultLabel = options.find(label => !isLabelUsed(label)) || "Custom";
+    }
+    
+    setSelectedLabelOption(defaultLabel);
+    setIsCustomLabel(defaultLabel === "Custom");
+    
+    if (defaultLabel !== "Custom") {
+      setDeviceName(defaultLabel);
+    } else {
+      setDeviceName("");
+    }
+    
+    console.log(`Default label selected: ${defaultLabel} (isCustom: ${defaultLabel === "Custom"})`);
   };
   
   // Open device connection modal
   const openDeviceModal = (index: number): void => {
     setCurrentSignatureIndex(index);
+    
+    // Debug log to check collected XPubs
+    console.log('Currently collected XPubs:', collectedXPubs);
+    console.log('Used labels:', getUsedLabels());
+    
+    // Force a UI refresh by creating a temporary state variable
+    const usedLabels = getUsedLabels();
     resetDeviceModal();
     setIsModalOpen(true);
   };
@@ -165,14 +234,21 @@ export default function CreateWalletPage() {
           return;
         }
       }
-  
-      setCollectedXPubs([...collectedXPubs, {
+      
+      // Determine the final label to use
+      const finalLabel = isCustomLabel ? deviceName : selectedLabelOption;
+      
+      // Add to collectedXPubs with the proper label
+      const newXPub = {
         xPub: xpub,
         device: selectedDeviceType,
         derivationPath: derivationPath,
         dateCollected: new Date().toISOString(),
-        label: deviceName || null
-      }]);
+        label: finalLabel
+      };
+      
+      console.log('Adding new XPub with label:', finalLabel);
+      setCollectedXPubs([...collectedXPubs, newXPub]);
   
       setConnectionState("connected");
     } catch (error) {
@@ -535,15 +611,112 @@ export default function CreateWalletPage() {
           {(connectionState === "disconnected" || connectionState === "error") && (
             <>
               <div className="space-y-2">
-                <Label htmlFor="device-name">Device Label (Optional)</Label>
-                <Input 
-                  id="device-name" 
-                  placeholder="e.g., Office Ledger, Backup Trezor"
-                  value={deviceName}
-                  onChange={(e) => setDeviceName(e.target.value)}
-                />
+                <Label htmlFor="device-label">Device Label</Label>
+                <Select 
+                  value={selectedLabelOption} 
+                  onValueChange={handleLabelSelection}
+                >
+                  <SelectTrigger id="device-label" className={isLabelUsed(selectedLabelOption) ? "border-amber-500" : ""}>
+                    <SelectValue placeholder="Select a label" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {signaturesScheme === "2of3" ? (
+                      <>
+                        {/* Safe Key */}
+                        <SelectItem key={"Safe Key" + (isLabelUsed("Safe Key") ? "-used" : "")} value="Safe Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Safe Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Lock className={`h-4 w-4 ${isLabelUsed("Safe Key") ? "text-muted-foreground" : "text-blue-600 dark:text-blue-400"}`} />
+                            <span className={isLabelUsed("Safe Key") ? "text-muted-foreground" : ""}>Safe Key</span>
+                            {isLabelUsed("Safe Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Home Key */}
+                        <SelectItem key={"Home Key" + (isLabelUsed("Home Key") ? "-used" : "")} value="Home Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Home Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Home className={`h-4 w-4 ${isLabelUsed("Home Key") ? "text-muted-foreground" : "text-green-600 dark:text-green-400"}`} />
+                            <span className={isLabelUsed("Home Key") ? "text-muted-foreground" : ""}>Home Key</span>
+                            {isLabelUsed("Home Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Office Key */}
+                        <SelectItem key={"Office Key" + (isLabelUsed("Office Key") ? "-used" : "")} value="Office Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Office Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Briefcase className={`h-4 w-4 ${isLabelUsed("Office Key") ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"}`} />
+                            <span className={isLabelUsed("Office Key") ? "text-muted-foreground" : ""}>Office Key</span>
+                            {isLabelUsed("Office Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Custom */}
+                        <SelectItem key="Custom" value="Custom" className="flex items-center">
+                          <div className="flex items-center gap-2">
+                            <PenTool className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                            <span>Custom</span>
+                          </div>
+                        </SelectItem>
+                      </>
+                    ) : (
+                      <>
+                        {/* Office Key */}
+                        <SelectItem key={"Office Key" + (isLabelUsed("Office Key") ? "-used" : "")} value="Office Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Office Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Briefcase className={`h-4 w-4 ${isLabelUsed("Office Key") ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"}`} />
+                            <span className={isLabelUsed("Office Key") ? "text-muted-foreground" : ""}>Office Key</span>
+                            {isLabelUsed("Office Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Home Key */}
+                        <SelectItem key={"Home Key" + (isLabelUsed("Home Key") ? "-used" : "")} value="Home Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Home Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Home className={`h-4 w-4 ${isLabelUsed("Home Key") ? "text-muted-foreground" : "text-green-600 dark:text-green-400"}`} />
+                            <span className={isLabelUsed("Home Key") ? "text-muted-foreground" : ""}>Home Key</span>
+                            {isLabelUsed("Home Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Phone Key */}
+                        <SelectItem key={"Phone Key" + (isLabelUsed("Phone Key") ? "-used" : "")} value="Phone Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Phone Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Smartphone className={`h-4 w-4 ${isLabelUsed("Phone Key") ? "text-muted-foreground" : "text-indigo-600 dark:text-indigo-400"}`} />
+                            <span className={isLabelUsed("Phone Key") ? "text-muted-foreground" : ""}>Phone Key</span>
+                            {isLabelUsed("Phone Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Safe Key */}
+                        <SelectItem key={"Safe Key" + (isLabelUsed("Safe Key") ? "-used" : "")} value="Safe Key" className="flex items-center">
+                          <div className={`flex items-center gap-2 ${isLabelUsed("Safe Key") ? "opacity-50 filter blur-[0.5px]" : ""}`}>
+                            <Lock className={`h-4 w-4 ${isLabelUsed("Safe Key") ? "text-muted-foreground" : "text-blue-600 dark:text-blue-400"}`} />
+                            <span className={isLabelUsed("Safe Key") ? "text-muted-foreground" : ""}>Safe Key</span>
+                            {isLabelUsed("Safe Key") && <span className="text-xs text-muted-foreground ml-2">(used)</span>}
+                          </div>
+                        </SelectItem>
+                        {/* Custom */}
+                        <SelectItem key="Custom" value="Custom" className="flex items-center">
+                          <div className="flex items-center gap-2">
+                            <PenTool className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                            <span>Custom</span>
+                          </div>
+                        </SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+                {isLabelUsed(selectedLabelOption) && (
+                  <div className="mt-2 text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Warning: "{selectedLabelOption}" has already been used. We recommend using different labels for each device.
+                  </div>
+                )}
+                {isCustomLabel && (
+                  <div className="mt-2">
+                    <Input 
+                      id="custom-device-name" 
+                      placeholder="Enter custom label"
+                      value={deviceName}
+                      onChange={(e) => setDeviceName(e.target.value)}
+                    />
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  Add a label to help identify this device later
+                  Label to identify devices stored in different physical locations
                 </p>
               </div>
               
