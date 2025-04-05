@@ -353,7 +353,7 @@ export default function CreateWalletPage() {
         <KeyRound className="h-4 w-4 text-blue-600 dark:text-blue-400" />
         <AlertTitle>Connect Hardware Devices</AlertTitle>
         <AlertDescription>
-          Connect your hardware wallets to generate the required signatures.
+          Connect your hardware wallets to generate the required public keys.
           For maximum security, we recommend using different device types or brands when possible.
         </AlertDescription>
       </Alert>
@@ -361,7 +361,7 @@ export default function CreateWalletPage() {
       <div className="space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="font-medium text-lg">
-            {collectedXPubs.length}/{totalSignatures} Signatures Collected
+            {collectedXPubs.length}/{totalSignatures} Public Keys Collected
           </h3>
           <Badge variant="outline">
             {signaturesScheme === "2of3" ? "2-of-3" : "3-of-5"} Setup
@@ -396,7 +396,7 @@ export default function CreateWalletPage() {
                       </div>
                       <div>
                         <h4 className="font-medium">
-                          Signature {index + 1}
+                          Public Key {index + 1}
                           {isComplete && (
                             <Badge variant="outline" className="ml-2">
                               {collectedXPubs[index].device}
@@ -408,7 +408,7 @@ export default function CreateWalletPage() {
                             ? `Generated on ${new Date(collectedXPubs[index].dateCollected).toLocaleDateString()}`
                             : isCurrent 
                               ? "Ready to connect" 
-                              : "Waiting for previous signature"
+                              : "Waiting for previous public key"
                           }
                         </p>
                       </div>
@@ -459,7 +459,7 @@ export default function CreateWalletPage() {
         <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
         <AlertTitle>Ready to Create Wallet</AlertTitle>
         <AlertDescription>
-          All signatures have been collected. Please review the details below before creating your wallet.
+          All public keys have been collected. Please review the details below before creating your wallet.
         </AlertDescription>
       </Alert>
       
@@ -493,7 +493,7 @@ export default function CreateWalletPage() {
           </div>
           
           <div className="border-t pt-4">
-            <p className="text-sm text-muted-foreground mb-2">Signatures</p>
+            <p className="text-sm text-muted-foreground mb-2">Public Keys</p>
             <div className="space-y-2">
               {collectedXPubs.map((sig, index) => (
                 <div key={index} className="flex items-center gap-2">
@@ -583,7 +583,7 @@ export default function CreateWalletPage() {
         <DialogHeader>
           <DialogTitle>Connect Hardware Wallet</DialogTitle>
           <DialogDescription>
-            Connect your hardware wallet to generate signature {currentSignatureIndex + 1}
+            Connect your hardware wallet to generate public key {currentSignatureIndex + 1}
           </DialogDescription>
         </DialogHeader>
         
@@ -779,7 +779,7 @@ export default function CreateWalletPage() {
                   <KeyRound className="h-12 w-12 text-blue-600 dark:text-blue-400 animate-pulse" />
                 </div>
                 <div>
-                  <p className="font-medium">Verifying signature...</p>
+                  <p className="font-medium">Verifying public key...</p>
                   <p className="text-sm text-muted-foreground mt-1">This will just take a moment</p>
                 </div>
               </div>
@@ -795,7 +795,7 @@ export default function CreateWalletPage() {
                   </div>
                 </div>
                 <div>
-                  <h4 className="font-medium">Signature Generated</h4>
+                  <h4 className="font-medium">Public Key Generated</h4>
                   <p className="text-sm text-muted-foreground mt-1">
                     Public key collected successfully
                   </p>
@@ -843,7 +843,7 @@ export default function CreateWalletPage() {
             
             {connectionState === "connected" && (
               <Button onClick={confirmDeviceConnection}>
-                Confirm Signature
+                Confirm Public Key
               </Button>
             )}
             
