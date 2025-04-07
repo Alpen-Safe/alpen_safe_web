@@ -131,7 +131,7 @@ export default function CreateWalletPage() {
   const steps = [
     { label: "Prerequisites", icon: InfoIcon },
     { label: "Configure", icon: Settings },
-    { label: "Signatures", icon: KeyRound },
+    { label: "Public Keys", icon: KeyRound },
     { label: "Review", icon: FileCheck }
   ];
   
