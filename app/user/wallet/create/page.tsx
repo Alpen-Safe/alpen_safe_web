@@ -707,6 +707,12 @@ export default function CreateWalletPage() {
                       <p className="text-sm">You are running the Chrome browser</p>
                     </div>
                     <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <p className="text-sm">Your Ledger device is physically connected to your computer via USB and the Ledger Live app is closed</p>
+                    </div>
+                    <div className="flex items-start gap-3">
                       <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center flex-shrink-0">
                         <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                       </div>
@@ -726,6 +732,12 @@ export default function CreateWalletPage() {
                         <Chrome className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                       </div>
                       <p className="text-sm">You are running the Chrome browser</p>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <p className="text-sm">Your Trezor device is physically connected to your computer via USB</p>
                     </div>
                     <div className="flex items-start gap-3">
                       <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center flex-shrink-0">
