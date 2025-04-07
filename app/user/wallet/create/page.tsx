@@ -18,7 +18,9 @@ import {
   Briefcase,
   Smartphone,
   Lock,
-  PenTool
+  PenTool,
+  Chrome,
+  ArrowUpCircle
 } from "lucide-react";
 import { 
   Card, 
@@ -97,7 +99,7 @@ export default function CreateWalletPage() {
   const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
   
   // State for multi-step form
-  const [currentStep, setCurrentStep] = useState<number>(1);
+  const [currentStep, setCurrentStep] = useState<number>(0);
   const [walletName, setWalletName] = useState<string>("");
   const [signaturesScheme, setSignaturesScheme] = useState<SignatureScheme>("2of3");
   const [collectedXPubs, setCollectedXPubs] = useState<xPub[]>([]);
@@ -114,6 +116,7 @@ export default function CreateWalletPage() {
   const [isCustomLabel, setIsCustomLabel] = useState<boolean>(false);
   const [derivationPath, setDerivationPath] = useState<string>(getXPubDerivationPath(NEXT_PUBLIC_NETWORK, 0)); // first account by default
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [showRequirements, setShowRequirements] = useState<boolean>(false);
   
   // Calculate total signatures needed based on scheme
   const totalSignatures = signaturesScheme === "2of3" ? 2 : 4; // For 3of5, we need 4 user signatures + 1 Alpen signature
@@ -126,6 +129,7 @@ export default function CreateWalletPage() {
   
   // Define steps for the progress bar
   const steps = [
+    { label: "Prerequisites", icon: InfoIcon },
     { label: "Configure", icon: Settings },
     { label: "Signatures", icon: KeyRound },
     { label: "Review", icon: FileCheck }
@@ -140,9 +144,11 @@ export default function CreateWalletPage() {
   // Check if a label is already used
   const isLabelUsed = (label: string): boolean => {
     if (!label || label === "Custom") return false;
-    // Check if this label exists in any of the collected XPubs
-    const usedLabels = getUsedLabels();
-    console.log(`Checking if label "${label}" is used among:`, usedLabels);
+    // Check if this label exists in any of the collected XPubs except the current one
+    const usedLabels = collectedXPubs
+      .filter((_, index) => index !== currentSignatureIndex) // Exclude current XPub
+      .map(xpub => xpub.label)
+      .filter((label): label is string => !!label);
     return usedLabels.includes(label);
   };
 
@@ -172,15 +178,25 @@ export default function CreateWalletPage() {
     setSelectedDeviceType(null);
     setDeviceName("");
     
-    // Find the first unused label based on signature scheme
-    let defaultLabel = "";
-    if (signaturesScheme === "2of3") {
-      const options = ["Safe Key", "Home Key", "Office Key"];
-      defaultLabel = options.find(label => !isLabelUsed(label)) || "Custom";
-    } else {
-      const options = ["Office Key", "Home Key", "Phone Key", "Safe Key"];
-      defaultLabel = options.find(label => !isLabelUsed(label)) || "Custom";
+    // Get all currently used labels
+    const usedLabels = collectedXPubs.map(xpub => xpub.label);
+    
+    // Get list of labels based on signature scheme
+    const labelOptions = signaturesScheme === "2of3" 
+      ? ["Safe Key", "Home Key", "Office Key"]
+      : ["Office Key", "Home Key", "Phone Key", "Safe Key"];
+    
+    // Find the first unused label, or fall back to Custom
+    let defaultLabel = "Custom";
+    for (const label of labelOptions) {
+      if (!usedLabels.includes(label)) {
+        defaultLabel = label;
+        break;
+      }
     }
+    
+    console.log("Used labels:", usedLabels);
+    console.log("Selected default label:", defaultLabel);
     
     setSelectedLabelOption(defaultLabel);
     setIsCustomLabel(defaultLabel === "Custom");
@@ -190,20 +206,20 @@ export default function CreateWalletPage() {
     } else {
       setDeviceName("");
     }
-    
-    console.log(`Default label selected: ${defaultLabel} (isCustom: ${defaultLabel === "Custom"})`);
   };
   
   // Open device connection modal
   const openDeviceModal = (index: number): void => {
     setCurrentSignatureIndex(index);
-    
-    // Debug log to check collected XPubs
+    console.log('Opening device modal for index:', index);
     console.log('Currently collected XPubs:', collectedXPubs);
-    console.log('Used labels:', getUsedLabels());
+    
+    // Reset all modal states
+    setConnectionState("disconnected");
+    setSelectedDeviceType(null);
+    setShowRequirements(false);
     
     // Force a UI refresh by creating a temporary state variable
-    const usedLabels = getUsedLabels();
     resetDeviceModal();
     setIsModalOpen(true);
   };
@@ -218,6 +234,7 @@ export default function CreateWalletPage() {
     setErrorMessage("");
 
     console.log('selectedDeviceType', selectedDeviceType);
+    console.log('currentSignatureIndex before connection:', currentSignatureIndex);
 
     try {
       const options = {
@@ -226,13 +243,14 @@ export default function CreateWalletPage() {
       const { xpub } = await exportPublicKey(selectedDeviceType as WalletType, derivationPath, options);
 
       console.log('collected xpub', xpub);
+      console.log('currentSignatureIndex during connection:', currentSignatureIndex);
 
-      for (const x of collectedXPubs) {
-        if (x.xPub === xpub) {
-          setConnectionState("error");
-          setErrorMessage("Duplicate device detected. Please connect a different device.");
-          return;
-        }
+      // Check for duplicate xpub
+      const isDuplicate = collectedXPubs.some(x => x.xPub === xpub);
+      if (isDuplicate) {
+        setConnectionState("error");
+        setErrorMessage("Duplicate device detected. Please connect a different device.");
+        return;
       }
       
       // Determine the final label to use
@@ -248,7 +266,12 @@ export default function CreateWalletPage() {
       };
       
       console.log('Adding new XPub with label:', finalLabel);
-      setCollectedXPubs([...collectedXPubs, newXPub]);
+      console.log('Current collectedXPubs length:', collectedXPubs.length);
+      
+      // Set the new xpub at the correct index in the array
+      const updatedXPubs = [...collectedXPubs];
+      updatedXPubs[currentSignatureIndex] = newXPub;
+      setCollectedXPubs(updatedXPubs);
   
       setConnectionState("connected");
     } catch (error) {
@@ -263,6 +286,63 @@ export default function CreateWalletPage() {
     setIsModalOpen(false);
     resetDeviceModal();
   };
+  
+  // Step 0: Prerequisites
+  const renderStep0 = () => (
+    <div className="space-y-6">
+      <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+        <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+        <AlertTitle>Before You Begin</AlertTitle>
+        <AlertDescription>
+          Please ensure you meet all the following requirements before creating your wallet.
+        </AlertDescription>
+      </Alert>
+      
+      <div className="space-y-4">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Chrome className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <h4 className="font-medium">Browser Requirements</h4>
+                  <p className="text-sm text-muted-foreground">
+                    You must be using the Chrome browser to create a wallet. Other browsers are not supported.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center flex-shrink-0">
+                  <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <h4 className="font-medium">Hardware Device Updates</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Ensure all your hardware devices are running the latest firmware version.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div>
+                  <h4 className="font-medium">Ledger Device Requirements</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Ledger devices must be running version 2.1 or above to be compatible with this wallet.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
   
   // Step 1: Configure wallet basics
   const renderStep1 = () => (
@@ -588,27 +668,70 @@ export default function CreateWalletPage() {
         </DialogHeader>
         
         <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="device-type">Select Hardware Wallet</Label>
-            <Select 
-              value={selectedDeviceType || undefined} 
-              onValueChange={setSelectedDeviceType}
-              disabled={connectionState === "connecting" || connectionState === "verifying" || connectionState === "connected"}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select device type" />
-              </SelectTrigger>
-              <SelectContent>
-                {HARDWARE_WALLETS.map(device => (
-                  <SelectItem key={device.id} value={device.id}>
-                    {device.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          
-          {(connectionState === "disconnected" || connectionState === "error") && (
+          {!selectedDeviceType ? (
+            <div className="space-y-2">
+              <Label htmlFor="device-type">Select Hardware Wallet</Label>
+              <Select 
+                value={selectedDeviceType || undefined} 
+                onValueChange={setSelectedDeviceType}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select device type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {HARDWARE_WALLETS.map(device => (
+                    <SelectItem key={device.id} value={device.id}>
+                      {device.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : !showRequirements ? (
+            <div className="space-y-4">
+              <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+                <InfoIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <AlertTitle>Before Connecting</AlertTitle>
+                <AlertDescription>
+                  Please confirm you meet the following requirements for your {selectedDeviceType === "ledger" ? "Ledger" : "Trezor"} device:
+                </AlertDescription>
+              </Alert>
+              
+              <div className="space-y-3">
+                {selectedDeviceType === "ledger" ? (
+                  <>
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Chrome className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <p className="text-sm">You are running the Chrome browser</p>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      </div>
+                      <p className="text-sm">Your Ledger device is running version 2.1 or above</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Chrome className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <p className="text-sm">You are running the Chrome browser</p>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      </div>
+                      <p className="text-sm">Your Trezor device is updated to the latest version</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
             <>
               <div className="space-y-2">
                 <Label htmlFor="device-label">Device Label</Label>
@@ -826,13 +949,23 @@ export default function CreateWalletPage() {
         <DialogFooter className="sm:justify-between">
           <Button 
             variant="outline" 
-            onClick={() => setIsModalOpen(false)}
+            onClick={() => {
+              setIsModalOpen(false);
+              setShowRequirements(false);
+              setSelectedDeviceType(null);
+            }}
             disabled={connectionState === "connecting" || connectionState === "verifying"}
           >
             Cancel
           </Button>
           <div className="flex gap-2">
-            {(connectionState === "error" || connectionState === "disconnected") && (
+            {selectedDeviceType && !showRequirements && (
+              <Button onClick={() => setShowRequirements(true)}>
+                Confirm Requirements
+              </Button>
+            )}
+            
+            {showRequirements && (connectionState === "error" || connectionState === "disconnected") && (
               <Button 
                 onClick={connectDevice}
                 disabled={!selectedDeviceType}
@@ -873,10 +1006,11 @@ export default function CreateWalletPage() {
         </p>
       </div>
 
-      <ProgressSteps steps={steps} currentStep={currentStep} />
+      <ProgressSteps steps={steps} currentStep={currentStep + 1} />
       
       <Card className="mb-8">
         <CardContent className="pt-6 pb-6">
+          {currentStep === 0 && renderStep0()}
           {currentStep === 1 && renderStep1()}
           {currentStep === 2 && renderStep2()}
           {currentStep === 3 && renderStep3()}
@@ -885,7 +1019,7 @@ export default function CreateWalletPage() {
           <Button
             variant="outline"
             onClick={() => setCurrentStep(currentStep - 1)}
-            disabled={currentStep === 1}
+            disabled={currentStep === 0}
           >
             <ChevronLeft className="mr-2 h-4 w-4" />
             Back
