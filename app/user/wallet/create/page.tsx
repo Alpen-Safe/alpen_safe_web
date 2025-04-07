@@ -333,7 +333,7 @@ export default function CreateWalletPage() {
                 <div>
                   <h4 className="font-medium">Ledger Device Requirements</h4>
                   <p className="text-sm text-muted-foreground">
-                    Ledger devices must be running version 2.1 or above to be compatible with this wallet.
+                    Ledger devices must have the Bitcoin app version 2.1 or above installed to be compatible with this wallet.
                   </p>
                 </div>
               </div>
@@ -710,7 +710,13 @@ export default function CreateWalletPage() {
                       <div className="w-6 h-6 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center flex-shrink-0">
                         <ArrowUpCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                       </div>
-                      <p className="text-sm">Your Ledger device is running version 2.1 or above</p>
+                      <p className="text-sm">Your Ledger device has the Bitcoin app version 2.1 or above installed</p>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-6 h-6 bg-amber-100 dark:bg-amber-900 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Wallet className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <p className="text-sm">Your Bitcoin app is opened on the Ledger device</p>
                     </div>
                   </>
                 ) : (
