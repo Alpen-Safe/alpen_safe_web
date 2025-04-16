@@ -56,6 +56,14 @@ import { createClient } from "@/utils/supabase/client";
 import SupabaseData from "@/lib/supabase-data";
 import { satsToCurrency } from "@/lib/utils";
 
+interface Transaction {
+  id: string;
+  txid: string;
+  type: "incoming" | "outgoing";
+  amount: number;
+  confirmed: boolean;
+  timestamp: string;
+}
 
 interface WalletData {
   id?: string;
@@ -73,15 +81,7 @@ interface WalletData {
     balance: number;
     value: number;
   }>;
-  transactions?: Array<{
-    id: string;
-    type: "incoming" | "outgoing";
-    amount: number;
-    confirmations: number;
-    timestamp: string;
-    status: "confirmed" | "pending" | "failed";
-    fee: number;
-  }>;
+  transactions?: Array<Transaction>;
 }
 
 // Mock data for the wallet
@@ -107,48 +107,43 @@ const mockWalletData: WalletData = {
   transactions: [
     {
       id: "tx1",
+      txid: "tx1",
       type: "incoming",
       amount: 0.05893,
-      confirmations: 342,
+      confirmed: false,
       timestamp: "2025-03-18T14:22:00Z",
-      status: "confirmed",
-      fee: 0.00003
     },
     {
       id: "tx2",
+      txid: "tx2",
       type: "incoming",
       amount: 0.05000,
-      confirmations: 756,
+      confirmed: true,
       timestamp: "2025-03-12T09:15:00Z",
-      status: "confirmed",
-      fee: 0.00002
     },
     {
       id: "tx3",
+      txid: "tx3",
       type: "incoming",
       amount: 0.15000,
-      confirmations: 1420,
+      confirmed: true,
       timestamp: "2025-03-05T16:30:00Z",
-      status: "confirmed",
-      fee: 0.00004
     },
     {
       id: "tx4",
+      txid: "tx4",
       type: "outgoing",
       amount: 0.10000,
-      confirmations: 1423,
+      confirmed: true,
       timestamp: "2025-03-05T11:45:00Z",
-      status: "confirmed",
-      fee: 0.00005
     },
     {
       id: "tx5",
+      txid: "tx5",
       type: "incoming",
       amount: 2.50000,
-      confirmations: 2354,
+      confirmed: true,
       timestamp: "2025-03-01T08:20:00Z",
-      status: "confirmed",
-      fee: 0.00008
     }
   ]
 };
@@ -216,26 +211,42 @@ export default function WalletDetailsPage() {
       };
 
       const fetchTransactions = async () => {
-        const transactions = [] as Array<{
-          id: string;
-          type: "incoming" | "outgoing";
-          amount: number;
-          confirmations: number;
-          timestamp: string;
-          status: "confirmed" | "pending" | "failed";
-          fee: number;
-        }>;
+        // TODO: Paginate the transactions
+        const walletTransactions = await supabaseData.getWalletTransactions(walletId);
 
-        // TODO: Remove this and fetch the transactions from the API
-        if (!mockWalletData.transactions) {
-          throw new Error("No transactions found");
-        }
+        console.log("Wallet transactions", walletTransactions);
 
-        transactions.push(...mockWalletData.transactions);
+        const uiTransactions = [] as Array<Transaction>;
+        
+        walletTransactions.forEach((tx) => {
+          // Add input transaction if present
+          if (tx.input_value > 0) {
+            uiTransactions.push({
+              id: `${tx.transaction_id}-input`,
+              txid: tx.transaction_id,
+              type: "outgoing",
+              amount: satsToCurrency(tx.input_value, "BTC"),
+              confirmed: tx.confirmed,
+              timestamp: tx.confirmed_at || tx.created_at,
+            });
+          }
+          
+          // Add output transaction if present
+          if (tx.output_value > 0) {
+            uiTransactions.push({
+              id: `${tx.transaction_id}-output`,
+              txid: tx.transaction_id,
+              type: "incoming",
+              amount: satsToCurrency(tx.output_value, "BTC"),
+              confirmed: tx.confirmed,
+              timestamp: tx.confirmed_at || tx.created_at,
+            });
+          }
+        });
 
         setWallet(currentWallet => ({
           ...currentWallet,
-          transactions,
+          transactions: uiTransactions,
         }));
       };
       
@@ -345,41 +356,26 @@ export default function WalletDetailsPage() {
   };
 
   // Render transaction badge
-  const renderTransactionBadge = (transaction: {
-    id: string;
-    type: "incoming" | "outgoing";
-    amount: number;
-    address: string;
-    confirmations: number;
-    timestamp: string;
-    status: "confirmed" | "pending" | "failed";
-    fee: number;
-  }): React.ReactNode => {
-    if (transaction.status === "pending") {
-      return <Badge variant="outline" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">Pending</Badge>;
-    }
-    
-    if (transaction.status === "failed") {
-      return <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">Failed</Badge>;
-    }
-    
-    if (transaction.confirmations < 6) {
+  const renderTransactionBadge = (transaction: Transaction): React.ReactNode => {
+    // For transactions that are not confirmed
+    if (!transaction.confirmed) {
       return (
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
               <Badge variant="outline" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
-                {transaction.confirmations} Confirmation{transaction.confirmations !== 1 ? "s" : ""}
+                Waiting for confirmation
               </Badge>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Waiting for 6 confirmations</p>
+              <p>Transaction is not yet confirmed</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
       );
     }
     
+    // For confirmed transactions
     return <Badge variant="outline" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">Confirmed</Badge>;
   };
 
@@ -710,9 +706,6 @@ export default function WalletDetailsPage() {
                         }`}>
                           {transaction.type === "incoming" ? "+" : "-"}{formatBitcoin(transaction.amount)} BTC
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                          Fee: {transaction.fee.toFixed(8)} BTC
-                        </p>
                       </div>
                     </div>
                     
@@ -721,12 +714,12 @@ export default function WalletDetailsPage() {
                         <div>
                           <span className="text-muted-foreground mr-2">Details:</span>
                           <a 
-                            href={`https://mempool.space/tx/${transaction.id}`}
+                            href={`https://mempool.space/tx/${transaction.txid}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-mono text-blue-600 dark:text-blue-400 hover:underline"
                           >
-                            {transaction.id}
+                            {transaction.txid}
                           </a>
                         </div>
                         <div className="text-right">

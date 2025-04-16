@@ -18,6 +18,7 @@ class SupabaseData {
     .single();
 
     if (error) {
+      console.error('Error fetching sensitive wallet info:', error);
       throw error;
     }
 
@@ -33,6 +34,7 @@ class SupabaseData {
       .single();
 
     if (error) {
+      console.error('Error fetching wallet info:', error);
       throw error;
     }
 
@@ -47,6 +49,7 @@ class SupabaseData {
     .select('id, name, wallet_descriptor, m, n, server_signers, created_at, user_signers ( public_keys ( device, label ) )');
 
     if (error) {
+      console.error('Error fetching user wallets:', error);
       throw error;
     }
 
@@ -63,6 +66,21 @@ class SupabaseData {
 
     if (error) {
       console.error('Error fetching wallet balance:', error);
+      throw error;
+    }
+
+    return data;
+  }
+
+  async getWalletTransactions(walletId: string) {
+    const { data, error } = await this
+      .supabase
+      .rpc('get_tx_history', {
+        _wallet_id: walletId,
+      });
+
+    if (error) {
+      console.error('Error fetching wallet transactions:', error);
       throw error;
     }
 
