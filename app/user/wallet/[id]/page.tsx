@@ -77,7 +77,6 @@ interface WalletData {
     id: string;
     type: "incoming" | "outgoing";
     amount: number;
-    address: string;
     confirmations: number;
     timestamp: string;
     status: "confirmed" | "pending" | "failed";
@@ -110,7 +109,6 @@ const mockWalletData: WalletData = {
       id: "tx1",
       type: "incoming",
       amount: 0.05893,
-      address: "bc1q3w7xhngd2r9urmj8haj70q2hyddxafmxzh66fk",
       confirmations: 342,
       timestamp: "2025-03-18T14:22:00Z",
       status: "confirmed",
@@ -120,7 +118,6 @@ const mockWalletData: WalletData = {
       id: "tx2",
       type: "incoming",
       amount: 0.05000,
-      address: "bc1qdvzxrwv2f6z6q2yqws3rjszfgfg3k3zwj3q8jp",
       confirmations: 756,
       timestamp: "2025-03-12T09:15:00Z",
       status: "confirmed",
@@ -130,7 +127,6 @@ const mockWalletData: WalletData = {
       id: "tx3",
       type: "incoming",
       amount: 0.15000,
-      address: "bc1qhr8j5c8w9z3e5v3z7g5g3g3g3g3g3g3g3g3g3g",
       confirmations: 1420,
       timestamp: "2025-03-05T16:30:00Z",
       status: "confirmed",
@@ -140,7 +136,6 @@ const mockWalletData: WalletData = {
       id: "tx4",
       type: "outgoing",
       amount: 0.10000,
-      address: "bc1qtskz9wvahxj3z7z7z7z7z7z7z7z7z7z7z7z7z7",
       confirmations: 1423,
       timestamp: "2025-03-05T11:45:00Z",
       status: "confirmed",
@@ -150,7 +145,6 @@ const mockWalletData: WalletData = {
       id: "tx5",
       type: "incoming",
       amount: 2.50000,
-      address: "bc1qxy6m7x9w8w8w8w8w8w8w8w8w8w8w8w8w8w8w8w",
       confirmations: 2354,
       timestamp: "2025-03-01T08:20:00Z",
       status: "confirmed",
@@ -226,12 +220,18 @@ export default function WalletDetailsPage() {
           id: string;
           type: "incoming" | "outgoing";
           amount: number;
-          address: string;
           confirmations: number;
           timestamp: string;
           status: "confirmed" | "pending" | "failed";
           fee: number;
         }>;
+
+        // TODO: Remove this and fetch the transactions from the API
+        if (!mockWalletData.transactions) {
+          throw new Error("No transactions found");
+        }
+
+        transactions.push(...mockWalletData.transactions);
 
         setWallet(currentWallet => ({
           ...currentWallet,
@@ -239,7 +239,7 @@ export default function WalletDetailsPage() {
         }));
       };
       
-      // Start both fetches independently
+      // start fetches in parallel
       fetchWalletBalance();
       fetchWalletInfo();
       fetchTransactions();
@@ -717,16 +717,19 @@ export default function WalletDetailsPage() {
                     </div>
                     
                     <div className="mt-4 pt-4 border-t text-sm">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <div className="flex justify-between items-center">
                         <div>
-                          <span className="text-muted-foreground">
-                            {transaction.type === "incoming" ? "From" : "To"}:
-                          </span>
-                          <span className="font-mono ml-2">
-                            {transaction.address.substring(0, 10)}...{transaction.address.substring(transaction.address.length - 10)}
-                          </span>
+                          <span className="text-muted-foreground mr-2">Details:</span>
+                          <a 
+                            href={`https://mempool.space/tx/${transaction.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono text-blue-600 dark:text-blue-400 hover:underline"
+                          >
+                            {transaction.id}
+                          </a>
                         </div>
-                        <div className="text-md:text-right">
+                        <div className="text-right">
                           <span className="text-muted-foreground">Date:</span>
                           <span className="ml-2">{formatTimestamp(transaction.timestamp)}</span>
                         </div>
