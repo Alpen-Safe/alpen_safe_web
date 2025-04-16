@@ -17,15 +17,12 @@ import {
   EyeOff,
   RefreshCw,
   Shield,
-  AlertCircle,
   Info
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
   Card, 
   CardContent, 
-  CardDescription, 
-  CardFooter, 
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card";
@@ -55,24 +52,28 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { createClient } from "@/utils/supabase/client";
+import SupabaseData from "@/lib/supabase-data";
+import { satsToCurrency } from "@/lib/utils";
+
 
 interface WalletData {
-  id: string;
-  name: string;
-  balance: number;
-  value: number;
-  scheme: string;
-  signers: Array<{
+  id?: string;
+  name?: string;
+  balance?: number | null;
+  value?: number;
+  scheme?: string;
+  signers?: Array<{
     name: string;
     status: string;
   }>;
-  currentAddress: string;
-  balanceHistory: Array<{
+  currentAddress?: string;
+  balanceHistory?: Array<{
     date: string;
     balance: number;
     value: number;
   }>;
-  transactions: Array<{
+  transactions?: Array<{
     id: string;
     type: "incoming" | "outgoing";
     amount: number;
@@ -162,6 +163,9 @@ export default function WalletDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const walletId = params?.id as string;
+
+  const supabase = createClient();
+  const supabaseData = new SupabaseData(supabase);
   
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [isAddressCopied, setIsAddressCopied] = useState<boolean>(false);
@@ -171,28 +175,86 @@ export default function WalletDetailsPage() {
   
   // Fetch wallet data when walletId changes
   useEffect(() => {
-    // In a real app, you would fetch data from an API
-    // For now, we'll simulate the fetch with our mock data
     if (walletId) {
-      // Simulate API call
-      setTimeout(() => {
-        // Here you would normally fetch data based on the walletId
-        // For demo purposes, we're just using the mock data
-        setWallet({
-          ...mockWalletData,
-          id: walletId
+      // Initialize wallet with ID if it doesn't exist yet
+      if (!wallet) {
+        setWallet({ id: walletId });
+      }
+
+      // Fetch wallet balance independently
+      const fetchWalletBalance = async () => {
+        const walletBalance = await supabaseData.getWalletBalance(walletId);
+        
+        // Update only balance-related properties
+        setWallet(currentWallet => ({
+          ...currentWallet,
+          balance: satsToCurrency(walletBalance.balance, "BTC"),
+          value: satsToCurrency(walletBalance.balance, "USD"),
+        }));
+        
+        console.log("Balance updated", walletBalance);
+      };
+
+      // Fetch wallet info independently
+      const fetchWalletInfo = async () => {
+        const walletInfo = await supabaseData.getWalletInfo(walletId);
+        
+        const scheme = `${walletInfo.m} of ${walletInfo.n}`;
+        const signers = walletInfo.user_signers.map((signer) => ({
+          name: signer.public_keys.label || signer.public_keys.device,
+          status: "active",
+        }));
+
+        signers.push({
+          name: "Alpen",
+          status: "secondary",
         });
-      }, 300);
+        
+        // Update only info-related properties
+        setWallet(currentWallet => ({
+          ...currentWallet,
+          name: walletInfo.name,
+          scheme,
+          signers,
+        }));
+        
+        console.log("Info updated", walletInfo);
+      };
+
+      const fetchTransactions = async () => {
+        const transactions = [] as Array<{
+          id: string;
+          type: "incoming" | "outgoing";
+          amount: number;
+          address: string;
+          confirmations: number;
+          timestamp: string;
+          status: "confirmed" | "pending" | "failed";
+          fee: number;
+        }>;
+
+        setWallet(currentWallet => ({
+          ...currentWallet,
+          transactions,
+        }));
+      };
+      
+      // Start both fetches independently
+      fetchWalletBalance();
+      fetchWalletInfo();
+      fetchTransactions();
     }
   }, [walletId]);
   
   // Helper function to format Bitcoin amounts
-  const formatBitcoin = (amount: number): string => {
+  const formatBitcoin = (amount: number | null | undefined): string => {
+    if (amount === null || amount === undefined) return '0.00000000';
     return amount.toFixed(8);
   };
 
   // Helper function to format USD amounts
-  const formatUSD = (amount: number): string => {
+  const formatUSD = (amount: number | null | undefined): string => {
+    if (amount === null || amount === undefined) return '$0.00';
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -253,7 +315,7 @@ export default function WalletDetailsPage() {
 
   // Handle copy to clipboard
   const handleCopyAddress = (): void => {
-    if (!wallet) return;
+    if (!wallet || !wallet.currentAddress) return;
 
     navigator.clipboard.writeText(wallet.currentAddress).then(() => {
       setIsAddressCopied(true);
@@ -283,7 +345,16 @@ export default function WalletDetailsPage() {
   };
 
   // Render transaction badge
-  const renderTransactionBadge = (transaction: WalletData["transactions"][0]): React.ReactNode => {
+  const renderTransactionBadge = (transaction: {
+    id: string;
+    type: "incoming" | "outgoing";
+    amount: number;
+    address: string;
+    confirmations: number;
+    timestamp: string;
+    status: "confirmed" | "pending" | "failed";
+    fee: number;
+  }): React.ReactNode => {
     if (transaction.status === "pending") {
       return <Badge variant="outline" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">Pending</Badge>;
     }
@@ -527,7 +598,7 @@ export default function WalletDetailsPage() {
                       {/* This would be a QR code in a real implementation */}
                       <div className="w-52 h-52 border-2 border-dashed rounded-lg flex items-center justify-center">
                         <p className="text-sm text-muted-foreground text-center p-4">
-                          QR Code for {wallet.currentAddress.substring(0, 6)}...{wallet.currentAddress.substring(wallet.currentAddress.length - 6)}
+                          QR Code for {wallet.currentAddress?.substring(0, 6)}...{wallet.currentAddress?.substring(wallet.currentAddress?.length - 6)}
                         </p>
                       </div>
                       <div className="text-sm font-mono break-all text-center">
@@ -596,7 +667,7 @@ export default function WalletDetailsPage() {
           </div>
           
           <div className="space-y-4">
-            {wallet.transactions.map((transaction) => (
+            {wallet.transactions?.map((transaction) => (
               <Card key={transaction.id} className="overflow-hidden">
                 <div className={`border-l-4 ${
                   transaction.type === "incoming" 
@@ -667,7 +738,7 @@ export default function WalletDetailsPage() {
             ))}
           </div>
           
-          {wallet.transactions.length === 0 && (
+          {wallet.transactions?.length === 0 && (
             <Card className="border-dashed">
               <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-4">
                 <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
@@ -675,7 +746,7 @@ export default function WalletDetailsPage() {
                 </div>
                 <h3 className="font-medium">No Transactions Yet</h3>
                 <p className="text-sm text-muted-foreground max-w-md">
-                  This wallet doesn't have any transaction history yet. Send or receive Bitcoin to get started.
+                  This wallet doesn't have any transaction history yet. Receive Bitcoin to get started.
                 </p>
                 <div className="flex gap-2 pt-2">
                   <Dialog>
@@ -684,9 +755,6 @@ export default function WalletDetailsPage() {
                     </DialogTrigger>
                     <DialogContent>{/* Same content as above */}</DialogContent>
                   </Dialog>
-                  <Link href={`/user/wallet/${wallet.id}/send`}>
-                    <Button>Send Bitcoin</Button>
-                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -727,7 +795,7 @@ export default function WalletDetailsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {wallet.balanceHistory.map((entry, index) => (
+                      {wallet.balanceHistory?.map((entry, index) => (
                         <tr key={index} className="border-t">
                           <td className="py-3 px-4 text-sm">{formatDate(entry.date)}</td>
                           <td className="py-3 px-4 text-sm text-right">{formatBitcoin(entry.balance)} BTC</td>
@@ -751,8 +819,8 @@ export default function WalletDetailsPage() {
                 <p className="text-2xl font-bold">
                   {formatBitcoin(
                     wallet.transactions
-                      .filter(tx => tx.type === "incoming")
-                      .reduce((sum, tx) => sum + tx.amount, 0)
+                      ?.filter(tx => tx.type === "incoming")
+                      ?.reduce((sum, tx) => sum + tx.amount, 0)
                   )} BTC
                 </p>
               </div>
@@ -762,15 +830,15 @@ export default function WalletDetailsPage() {
                 <p className="text-2xl font-bold">
                   {formatBitcoin(
                     wallet.transactions
-                      .filter(tx => tx.type === "outgoing")
-                      .reduce((sum, tx) => sum + tx.amount, 0)
+                      ?.filter(tx => tx.type === "outgoing")
+                      ?.reduce((sum, tx) => sum + tx.amount, 0)
                   )} BTC
                 </p>
               </div>
               
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">Transaction Count</p>
-                <p className="text-2xl font-bold">{wallet.transactions.length}</p>
+                <p className="text-2xl font-bold">{wallet.transactions?.length || 0}</p>
               </div>
             </CardContent>
           </Card>
@@ -787,10 +855,10 @@ export default function WalletDetailsPage() {
             <div>
               <h3 className="font-medium">Multi-Signature Security</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                This wallet is protected by a {wallet.scheme} multi-signature setup. Any transaction requires approval from at least {wallet.scheme.split(" ")[0]} signers.
+                This wallet is protected by a {wallet.scheme || ''} multi-signature setup. Any transaction requires approval from at least {wallet.scheme?.split(" ")[0] || ''} signers.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {wallet.signers.map((signer, index) => (
+                {wallet.signers?.map((signer, index) => (
                   <Badge 
                     key={index} 
                     variant={signer.status === "active" ? "default" : "secondary"}

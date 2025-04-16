@@ -16,6 +16,7 @@ export type Database = {
           change: boolean
           created_at: string
           id: number
+          is_used: boolean
           wallet_id: string
         }
         Insert: {
@@ -24,6 +25,7 @@ export type Database = {
           change: boolean
           created_at?: string
           id?: number
+          is_used?: boolean
           wallet_id: string
         }
         Update: {
@@ -32,9 +34,17 @@ export type Database = {
           change?: boolean
           created_at?: string
           id?: number
+          is_used?: boolean
           wallet_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "addresses_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "btc_wallet_balance"
+            referencedColumns: ["wallet_id"]
+          },
           {
             foreignKeyName: "addresses_wallet_id_fkey"
             columns: ["wallet_id"]
@@ -137,10 +147,107 @@ export type Database = {
             foreignKeyName: "server_signers_wallet_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: false
+            referencedRelation: "btc_wallet_balance"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "server_signers_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
             referencedRelation: "multi_sig_wallets"
             referencedColumns: ["id"]
           },
         ]
+      }
+      transaction_inputs: {
+        Row: {
+          transaction_id: number
+          utxo_id: number
+        }
+        Insert: {
+          transaction_id: number
+          utxo_id: number
+        }
+        Update: {
+          transaction_id?: number
+          utxo_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_inputs_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_inputs_utxo_id_fkey"
+            columns: ["utxo_id"]
+            isOneToOne: false
+            referencedRelation: "utxos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transaction_outputs: {
+        Row: {
+          transaction_id: number
+          utxo_id: number
+        }
+        Insert: {
+          transaction_id: number
+          utxo_id: number
+        }
+        Update: {
+          transaction_id?: number
+          utxo_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_outputs_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_outputs_utxo_id_fkey"
+            columns: ["utxo_id"]
+            isOneToOne: false
+            referencedRelation: "utxos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          chain: Database["public"]["Enums"]["supported_chains"]
+          confirmed: boolean
+          confirmed_at: string | null
+          created_at: string
+          id: number
+          transaction_id: string
+          value: number
+        }
+        Insert: {
+          chain?: Database["public"]["Enums"]["supported_chains"]
+          confirmed?: boolean
+          confirmed_at?: string | null
+          created_at?: string
+          id?: number
+          transaction_id: string
+          value: number
+        }
+        Update: {
+          chain?: Database["public"]["Enums"]["supported_chains"]
+          confirmed?: boolean
+          confirmed_at?: string | null
+          created_at?: string
+          id?: number
+          transaction_id?: string
+          value?: number
+        }
+        Relationships: []
       }
       user_signers: {
         Row: {
@@ -167,7 +274,55 @@ export type Database = {
             foreignKeyName: "user_signers_wallet_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: false
+            referencedRelation: "btc_wallet_balance"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "user_signers_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
             referencedRelation: "multi_sig_wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      utxos: {
+        Row: {
+          address_id: number | null
+          confirmed: boolean
+          created_at: string
+          id: number
+          is_spent: boolean
+          updated_at: string
+          utxo: string
+          value: number
+        }
+        Insert: {
+          address_id?: number | null
+          confirmed?: boolean
+          created_at?: string
+          id?: number
+          is_spent?: boolean
+          updated_at?: string
+          utxo: string
+          value: number
+        }
+        Update: {
+          address_id?: number | null
+          confirmed?: boolean
+          created_at?: string
+          id?: number
+          is_spent?: boolean
+          updated_at?: string
+          utxo?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "utxos_address_id_fkey"
+            columns: ["address_id"]
+            isOneToOne: false
+            referencedRelation: "addresses"
             referencedColumns: ["id"]
           },
         ]
@@ -193,6 +348,13 @@ export type Database = {
             foreignKeyName: "wallet_owners_wallet_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: false
+            referencedRelation: "btc_wallet_balance"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "wallet_owners_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
             referencedRelation: "multi_sig_wallets"
             referencedColumns: ["id"]
           },
@@ -200,6 +362,13 @@ export type Database = {
       }
     }
     Views: {
+      btc_wallet_balance: {
+        Row: {
+          balance: number | null
+          wallet_id: string | null
+        }
+        Relationships: []
+      }
       server_signers_limited: {
         Row: {
           wallet_id: string | null
@@ -218,6 +387,13 @@ export type Database = {
             foreignKeyName: "server_signers_wallet_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: false
+            referencedRelation: "btc_wallet_balance"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "server_signers_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
             referencedRelation: "multi_sig_wallets"
             referencedColumns: ["id"]
           },
@@ -226,15 +402,12 @@ export type Database = {
     }
     Functions: {
       create_addresses: {
-        Args: {
-          _wallet_id: string
-          _addresses: Json
-        }
+        Args: { _wallet_id: string; _addresses: Json }
         Returns: undefined
       }
-      create_wallet:
-        | {
-            Args: {
+      create_wallet: {
+        Args:
+          | {
               _user_id: string
               _wallet_name: string
               _m: number
@@ -247,10 +420,7 @@ export type Database = {
               _server_xpub: string
               _user_public_keys: Json[]
             }
-            Returns: string
-          }
-        | {
-            Args: {
+          | {
               _user_id: string
               _wallet_name: string
               _m: number
@@ -262,36 +432,46 @@ export type Database = {
               _server_signer_derivation_path: string
               _user_public_keys: Json[]
             }
-            Returns: string
-          }
-      get_or_create_public_key:
-        | {
-            Args: {
-              _user_id: string
-              _xpub: string
-              _account_node_derivation_path: string
-            }
-            Returns: number
-          }
-        | {
-            Args: {
+        Returns: string
+      }
+      get_or_create_public_key: {
+        Args:
+          | {
               _user_id: string
               _xpub: string
               _account_node_derivation_path: string
               _device: string
               _label?: string
             }
-            Returns: number
-          }
+          | {
+              _user_id: string
+              _xpub: string
+              _account_node_derivation_path: string
+            }
+        Returns: number
+      }
       get_wallet_data: {
-        Args: {
-          _wallet_id: string
-        }
+        Args: { _wallet_id: string }
         Returns: {
           account_id: number
           m: number
           user_xpubs: string[]
         }[]
+      }
+      received_utxo_in_monitored_address: {
+        Args: {
+          _txid: string
+          _address: string
+          _utxo: string
+          _value: number
+          _is_spent: boolean
+          _confirmed: boolean
+        }
+        Returns: undefined
+      }
+      user_owns_wallet: {
+        Args: { wallet_id: string }
+        Returns: boolean
       }
     }
     Enums: {
@@ -304,27 +484,29 @@ export type Database = {
   }
 }
 
-type PublicSchema = Database[Extract<keyof Database, "public">]
+type DefaultSchema = Database[Extract<keyof Database, "public">]
 
 export type Tables<
-  PublicTableNameOrOptions extends
-    | keyof (PublicSchema["Tables"] & PublicSchema["Views"])
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof (Database[PublicTableNameOrOptions["schema"]]["Tables"] &
-        Database[PublicTableNameOrOptions["schema"]]["Views"])
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof Database
+  }
+    ? keyof (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? (Database[PublicTableNameOrOptions["schema"]]["Tables"] &
-      Database[PublicTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
+  ? (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : PublicTableNameOrOptions extends keyof (PublicSchema["Tables"] &
-        PublicSchema["Views"])
-    ? (PublicSchema["Tables"] &
-        PublicSchema["Views"])[PublicTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -332,20 +514,22 @@ export type Tables<
     : never
 
 export type TablesInsert<
-  PublicTableNameOrOptions extends
-    | keyof PublicSchema["Tables"]
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicTableNameOrOptions["schema"]]["Tables"]
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof Database
+  }
+    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
+  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : PublicTableNameOrOptions extends keyof PublicSchema["Tables"]
-    ? PublicSchema["Tables"][PublicTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -353,20 +537,22 @@ export type TablesInsert<
     : never
 
 export type TablesUpdate<
-  PublicTableNameOrOptions extends
-    | keyof PublicSchema["Tables"]
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicTableNameOrOptions["schema"]]["Tables"]
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof Database
+  }
+    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
+  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : PublicTableNameOrOptions extends keyof PublicSchema["Tables"]
-    ? PublicSchema["Tables"][PublicTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -374,21 +560,23 @@ export type TablesUpdate<
     : never
 
 export type Enums<
-  PublicEnumNameOrOptions extends
-    | keyof PublicSchema["Enums"]
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
     | { schema: keyof Database },
-  EnumName extends PublicEnumNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicEnumNameOrOptions["schema"]]["Enums"]
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof Database
+  }
+    ? keyof Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
-> = PublicEnumNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : PublicEnumNameOrOptions extends keyof PublicSchema["Enums"]
-    ? PublicSchema["Enums"][PublicEnumNameOrOptions]
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof Database }
+  ? Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof PublicSchema["CompositeTypes"]
+    | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof Database },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof Database
@@ -397,6 +585,15 @@ export type CompositeTypes<
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends { schema: keyof Database }
   ? Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof PublicSchema["CompositeTypes"]
-    ? PublicSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      supported_chains: ["bitcoin", "ethereum"],
+      wallet_owner_role: ["admin", "viewer"],
+    },
+  },
+} as const

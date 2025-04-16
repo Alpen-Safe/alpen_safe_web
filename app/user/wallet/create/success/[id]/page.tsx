@@ -62,7 +62,7 @@ export default function WalletSuccessPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const walletData = await supabaseData.getWallets(walletId);
+      const walletData = await supabaseData.getSensitiveWalletInfo(walletId);
       console.log(walletData);
 
       const scheme = `${walletData.m}-of-${walletData.n}`;
