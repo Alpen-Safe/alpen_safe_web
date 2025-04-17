@@ -1,4 +1,7 @@
 import BaseApi from "./base-api";
+import { createClient } from "@/utils/supabase/client";
+import { Database } from "@/database.types";
+import { SupabaseClient } from "@supabase/supabase-js";
 
 type UserXPub = {
     xpub: string;
@@ -17,20 +20,46 @@ type Create2of3WalletResponse = {
     walletDescriptor: string;
 }
 
+type HandOutAddressRequest = {
+    isChange: boolean;
+    amount: number;
+}
+
+type HandOutAddress = {
+    address: string;
+    addressIndex: number;
+    change: boolean;
+}
+
 class BackendApi extends BaseApi {
+    private supabase: SupabaseClient<Database>;
     constructor({ baseUrl }: { baseUrl: string }) {
         super({ baseUrl });
+        this.supabase = createClient();
     }
 
-    private authHeader(jwt: string) {
+    private async authHeader() {
+        const { data: { session } } = await this.supabase.auth.getSession();
+        if (!session?.access_token) {
+            throw new Error('No session found');
+        }
+
         return {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${jwt}`
+            Authorization: `Bearer ${session.access_token}`
         }
     }
 
-    create2of3Wallet = (request: Create2of3WalletRequest, sessionJwt: string) => 
-        this.post<Create2of3WalletRequest, Create2of3WalletResponse>('/user/wallet/create/2-of-3', request, this.authHeader(sessionJwt));
+    post = async <R, T>(path: string, data: R, headers: any = {}) => {
+        const authHeaders = await this.authHeader();
+        return super.post<R, T>(path, data, { ...authHeaders, ...headers });
+    }
+
+    create2of3Wallet = (request: Create2of3WalletRequest) => 
+        this.post<Create2of3WalletRequest, Create2of3WalletResponse>('/user/wallet/create/2-of-3', request);
+
+    handOutAddress = (walletId: string, request: HandOutAddressRequest) => 
+        this.post<HandOutAddressRequest, HandOutAddress[]>(`/user/wallet/${walletId}/addresses/handout`, request);
 }
 
 export default BackendApi;

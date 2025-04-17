@@ -72,7 +72,6 @@ import { NEXT_PUBLIC_NETWORK, NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
 import { WalletType } from "@/lib/types";
 import { exportPublicKey, getXPubDerivationPath } from "@/lib/hardware-wallet";
 import BackendApi from "@/lib/api/backend";
-import { createClient } from "@/utils/supabase/client";
 
 // Define types
 type SignatureScheme = "2of3" | "3of5";
@@ -95,7 +94,6 @@ interface xPub {
 
 export default function CreateWalletPage() {
   const router = useRouter();
-  const supabase = createClient();
   const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
   
   // State for multi-step form
@@ -627,11 +625,6 @@ export default function CreateWalletPage() {
 
     console.log('collectedXPubs to be sent to backend', collectedXPubs);
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) {
-      throw new Error('No session found');
-    }
-
     try {
       const res = await backendApi.create2of3Wallet({
         walletName,
@@ -641,7 +634,7 @@ export default function CreateWalletPage() {
           device: xpub.device,
           label: xpub.label
         }))
-      }, session.access_token);
+      });
   
       const walletId = res.walletId;
 

@@ -86,6 +86,26 @@ class SupabaseData {
 
     return data;
   }
+
+  async getFirstReceiveWalletAddress(walletId: string) {
+    const { data, error } = await this
+      .supabase
+      .from('addresses')
+      .select('address, address_index, change')
+      .eq('wallet_id', walletId)
+      .eq('handed_out', true)
+      .eq('change', false)
+      .eq('is_used', false)
+      .order('address_index', { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error('Error fetching first receive wallet address:', error);
+      throw error;
+    }
+
+    return data;
+  };
 }
 
 export default SupabaseData;

@@ -55,6 +55,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/utils/supabase/client";
 import SupabaseData from "@/lib/supabase-data";
 import { satsToCurrency } from "@/lib/utils";
+import BackendApi from "@/lib/api/backend";
+import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
+import { QRCodeSVG } from "qrcode.react";
+
+
 
 interface Transaction {
   id: string;
@@ -155,12 +160,27 @@ export default function WalletDetailsPage() {
 
   const supabase = createClient();
   const supabaseData = new SupabaseData(supabase);
+
+  const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
   
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [isAddressCopied, setIsAddressCopied] = useState<boolean>(false);
   const [isBalanceHidden, setIsBalanceHidden] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [currentTab, setCurrentTab] = useState<string>("transactions");
+
+  const generateNewAddress = async () => {
+    console.log("Generating new address");
+    const newAddress = await backendApi.handOutAddress(walletId, {
+      isChange: false,
+      amount: 1,
+    });
+
+    setWallet(currentWallet => ({
+      ...currentWallet,
+      currentAddress: newAddress[0].address,
+    }));
+  }
   
   // Fetch wallet data when walletId changes
   useEffect(() => {
@@ -249,11 +269,27 @@ export default function WalletDetailsPage() {
           transactions: uiTransactions,
         }));
       };
+
+      const fetchCurrentAddress = async () => {
+        const currentAddress = await supabaseData.getFirstReceiveWalletAddress(walletId);
+        console.log("Current address", currentAddress);
+    
+        if (currentAddress.length === 0) {
+          await generateNewAddress();
+          return;
+        } 
+
+        setWallet(currentWallet => ({
+          ...currentWallet,
+          currentAddress: currentAddress[0].address,
+        }));
+      };
       
       // start fetches in parallel
       fetchWalletBalance();
       fetchWalletInfo();
       fetchTransactions();
+      fetchCurrentAddress();
     }
   }, [walletId]);
   
@@ -591,11 +627,16 @@ export default function WalletDetailsPage() {
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div className="p-4 border rounded-lg bg-muted/30 flex flex-col items-center gap-4">
-                      {/* This would be a QR code in a real implementation */}
-                      <div className="w-52 h-52 border-2 border-dashed rounded-lg flex items-center justify-center">
-                        <p className="text-sm text-muted-foreground text-center p-4">
-                          QR Code for {wallet.currentAddress?.substring(0, 6)}...{wallet.currentAddress?.substring(wallet.currentAddress?.length - 6)}
-                        </p>
+                      {/* QR code for wallet address */}
+                      <div className="w-52 h-52 flex items-center justify-center">
+                        <QRCodeSVG 
+                          value={wallet.currentAddress || ""}
+                          size={200}
+                          bgColor="#ffffff"
+                          fgColor="#000000"
+                          level="H"
+                          includeMargin={true}
+                        />
                       </div>
                       <div className="text-sm font-mono break-all text-center">
                         {wallet.currentAddress}
@@ -631,7 +672,7 @@ export default function WalletDetailsPage() {
                     </div>
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={() => {}}>Generate New Address</Button>
+                    <Button variant="outline" onClick={generateNewAddress}>Generate New Address</Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>

@@ -15,6 +15,7 @@ export type Database = {
           address_index: number
           change: boolean
           created_at: string
+          handed_out: boolean | null
           id: number
           is_used: boolean
           wallet_id: string
@@ -24,6 +25,7 @@ export type Database = {
           address_index: number
           change: boolean
           created_at?: string
+          handed_out?: boolean | null
           id?: number
           is_used?: boolean
           wallet_id: string
@@ -33,6 +35,7 @@ export type Database = {
           address_index?: number
           change?: boolean
           created_at?: string
+          handed_out?: boolean | null
           id?: number
           is_used?: boolean
           wallet_id?: string
@@ -465,6 +468,14 @@ export type Database = {
           account_id: number
           m: number
           user_xpubs: string[]
+        }[]
+      }
+      handout_addresses: {
+        Args: { _wallet_id: string; _is_change?: boolean; _amount?: number }
+        Returns: {
+          address: string
+          address_index: number
+          change: boolean
         }[]
       }
       received_utxo_in_monitored_address: {
