@@ -60,6 +60,10 @@ class BackendApi extends BaseApi {
 
     handOutAddress = (walletId: string, request: HandOutAddressRequest) => 
         this.post<HandOutAddressRequest, HandOutAddress[]>(`/user/wallet/${walletId}/addresses/handout`, request);
+
+
+    scanWallet = (walletId: string) => 
+        this.post<object, void>(`/user/wallet/${walletId}/scan`, {});
 }
 
 export default BackendApi;

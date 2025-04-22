@@ -181,6 +181,107 @@ export default function WalletDetailsPage() {
       currentAddress: newAddress[0].address,
     }));
   }
+
+  // Fetch wallet balance independently
+  const fetchWalletBalance = async () => {
+    const walletBalance = await supabaseData.getWalletBalance(walletId);
+    
+    // Update only balance-related properties
+    setWallet(currentWallet => ({
+      ...currentWallet,
+      balance: satsToCurrency(walletBalance.balance, "BTC"),
+      value: satsToCurrency(walletBalance.balance, "USD"),
+    }));
+    
+    console.log("Balance updated", walletBalance);
+  };
+
+  // Fetch wallet info independently
+  const fetchWalletInfo = async () => {
+    const walletInfo = await supabaseData.getWalletInfo(walletId);
+    
+    const scheme = `${walletInfo.m} of ${walletInfo.n}`;
+    const signers = walletInfo.user_signers.map((signer) => ({
+      name: signer.public_keys.label || signer.public_keys.device,
+      status: "active",
+    }));
+
+    signers.push({
+      name: "Alpen",
+      status: "secondary",
+    });
+    
+    // Update only info-related properties
+    setWallet(currentWallet => ({
+      ...currentWallet,
+      name: walletInfo.name,
+      scheme,
+      signers,
+    }));
+    
+    console.log("Info updated", walletInfo);
+  };
+
+  const fetchTransactions = async () => {
+    // TODO: Paginate the transactions
+    const walletTransactions = await supabaseData.getWalletTransactions(walletId);
+
+    console.log("Wallet transactions", walletTransactions);
+
+    const uiTransactions = [] as Array<Transaction>;
+    
+    walletTransactions.forEach((tx) => {
+      // Add input transaction if present
+      if (tx.input_value > 0) {
+        uiTransactions.push({
+          id: `${tx.transaction_id}-input`,
+          txid: tx.transaction_id,
+          type: "outgoing",
+          amount: satsToCurrency(tx.input_value, "BTC"),
+          confirmed: tx.confirmed,
+          timestamp: tx.confirmed_at || tx.created_at,
+        });
+      }
+      
+      // Add output transaction if present
+      if (tx.output_value > 0) {
+        uiTransactions.push({
+          id: `${tx.transaction_id}-output`,
+          txid: tx.transaction_id,
+          type: "incoming",
+          amount: satsToCurrency(tx.output_value, "BTC"),
+          confirmed: tx.confirmed,
+          timestamp: tx.confirmed_at || tx.created_at,
+        });
+      }
+    });
+
+    setWallet(currentWallet => ({
+      ...currentWallet,
+      transactions: uiTransactions,
+    }));
+  };
+
+  const fetchCurrentAddress = async () => {
+    const currentAddress = await supabaseData.getFirstReceiveWalletAddress(walletId);
+    console.log("Current address", currentAddress);
+
+    if (currentAddress.length === 0) {
+      await generateNewAddress();
+      return;
+    } 
+
+    setWallet(currentWallet => ({
+      ...currentWallet,
+      currentAddress: currentAddress[0].address,
+    }));
+  };
+
+  const fetchAllWalletData = async () => {
+    fetchWalletBalance();
+    fetchTransactions();
+    fetchCurrentAddress();
+  };
   
   // Fetch wallet data when walletId changes
   useEffect(() => {
@@ -189,109 +290,27 @@ export default function WalletDetailsPage() {
       if (!wallet) {
         setWallet({ id: walletId });
       }
-
-      // Fetch wallet balance independently
-      const fetchWalletBalance = async () => {
-        const walletBalance = await supabaseData.getWalletBalance(walletId);
-        
-        // Update only balance-related properties
-        setWallet(currentWallet => ({
-          ...currentWallet,
-          balance: satsToCurrency(walletBalance.balance, "BTC"),
-          value: satsToCurrency(walletBalance.balance, "USD"),
-        }));
-        
-        console.log("Balance updated", walletBalance);
-      };
-
-      // Fetch wallet info independently
-      const fetchWalletInfo = async () => {
-        const walletInfo = await supabaseData.getWalletInfo(walletId);
-        
-        const scheme = `${walletInfo.m} of ${walletInfo.n}`;
-        const signers = walletInfo.user_signers.map((signer) => ({
-          name: signer.public_keys.label || signer.public_keys.device,
-          status: "active",
-        }));
-
-        signers.push({
-          name: "Alpen",
-          status: "secondary",
-        });
-        
-        // Update only info-related properties
-        setWallet(currentWallet => ({
-          ...currentWallet,
-          name: walletInfo.name,
-          scheme,
-          signers,
-        }));
-        
-        console.log("Info updated", walletInfo);
-      };
-
-      const fetchTransactions = async () => {
-        // TODO: Paginate the transactions
-        const walletTransactions = await supabaseData.getWalletTransactions(walletId);
-
-        console.log("Wallet transactions", walletTransactions);
-
-        const uiTransactions = [] as Array<Transaction>;
-        
-        walletTransactions.forEach((tx) => {
-          // Add input transaction if present
-          if (tx.input_value > 0) {
-            uiTransactions.push({
-              id: `${tx.transaction_id}-input`,
-              txid: tx.transaction_id,
-              type: "outgoing",
-              amount: satsToCurrency(tx.input_value, "BTC"),
-              confirmed: tx.confirmed,
-              timestamp: tx.confirmed_at || tx.created_at,
-            });
-          }
-          
-          // Add output transaction if present
-          if (tx.output_value > 0) {
-            uiTransactions.push({
-              id: `${tx.transaction_id}-output`,
-              txid: tx.transaction_id,
-              type: "incoming",
-              amount: satsToCurrency(tx.output_value, "BTC"),
-              confirmed: tx.confirmed,
-              timestamp: tx.confirmed_at || tx.created_at,
-            });
-          }
-        });
-
-        setWallet(currentWallet => ({
-          ...currentWallet,
-          transactions: uiTransactions,
-        }));
-      };
-
-      const fetchCurrentAddress = async () => {
-        const currentAddress = await supabaseData.getFirstReceiveWalletAddress(walletId);
-        console.log("Current address", currentAddress);
-    
-        if (currentAddress.length === 0) {
-          await generateNewAddress();
-          return;
-        } 
-
-        setWallet(currentWallet => ({
-          ...currentWallet,
-          currentAddress: currentAddress[0].address,
-        }));
-      };
       
       // start fetches in parallel
-      fetchWalletBalance();
       fetchWalletInfo();
-      fetchTransactions();
-      fetchCurrentAddress();
+      fetchAllWalletData();
     }
   }, [walletId]);
+
+  // Poll wallet data every 10 seconds
+  // TODO: use a supabase subscription instead
+  useEffect(() => {
+    if (walletId) {
+      const intervalId = setInterval(() => {
+        fetchAllWalletData();
+      }, 10000);
+      
+      // Clean up interval on unmount
+      return () => clearInterval(intervalId);
+    }
+  }, [walletId]);
+  
+  
   
   // Helper function to format Bitcoin amounts
   const formatBitcoin = (amount: number | null | undefined): string => {
@@ -375,13 +394,22 @@ export default function WalletDetailsPage() {
   };
 
   // Handle wallet refresh
-  const handleRefresh = (): void => {
+  const handleRefresh = async (): Promise<void> => {
     setIsRefreshing(true);
     
-    // Simulate API call to refresh wallet data
-    setTimeout(() => {
+    try {
+      await backendApi.scanWallet(walletId);
+
+      // wait 3 seconds to make sure the wallet is scanned
+      // because the backend will scan the wallet in the background
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // TODO: Refresh the wallet data
+    } catch (error) {
+      console.error("Failed to refresh wallet:", error);
+    } finally {
       setIsRefreshing(false);
-    }, 1500);
+    }
   };
 
   // Handle new transaction
