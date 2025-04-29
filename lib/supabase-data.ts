@@ -46,7 +46,7 @@ class SupabaseData {
     const { data, error } = await this
     .supabase
     .from('multi_sig_wallets')
-    .select('id, name, wallet_descriptor, m, n, server_signers, created_at, user_signers ( public_keys ( device, label ) )');
+    .select('id, name, wallet_descriptor, m, n, server_signers, created_at, updated_at, user_signers ( public_keys ( device, label ) )');
 
     if (error) {
       console.error('Error fetching user wallets:', error);

@@ -1,7 +1,6 @@
 "use client";
 
 import { createClient } from "@/utils/supabase/client";
-import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,6 +23,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import { Skeleton } from "@/components/ui/skeleton";
+import { satsToCurrency } from "@/lib/utils";
 
 // Define wallet type
 type Signer = {
@@ -68,11 +68,24 @@ export default function ProtectedPage() {
         const wallets = await supabaseData.getUserWallets();
         console.log('user wallets', wallets);
 
-        const walletData = wallets.map((wallet) => ({
+        const walletBalances = await Promise.all(wallets.map(async (wallet) => {
+          const balance = await supabaseData.getWalletBalance(wallet.id);
+          return {
+            id: wallet.id,
+            balance: balance.balance,
+          };
+        }));
+
+        const walletsWithBalance = wallets.map((wallet) => ({
+          ...wallet,
+          balance: walletBalances.find((balance) => balance.id === wallet.id)?.balance || 0,
+        }));
+
+        const walletData = walletsWithBalance.map((wallet) => ({
           id: wallet.id,
           name: wallet.name,
-          balance: 0, // TODO: get balance from supabase
-          value: 0, // TODO: calculate value from balance
+          balance: satsToCurrency(wallet.balance, 'BTC'),
+          value: satsToCurrency(wallet.balance, 'USD'),
           scheme: `${wallet.m} of ${wallet.n}`,
           signers: wallet.user_signers.map((signer) => ({
             name: signer.public_keys.label || signer.public_keys.device,
@@ -81,7 +94,8 @@ export default function ProtectedPage() {
           serverSigners: wallet.server_signers,
           createdAt: wallet.created_at,
           lastActivity: wallet.created_at,
-        }));
+        }))
+        .sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime());
         
         setWallets(walletData);
       } catch (error) {
