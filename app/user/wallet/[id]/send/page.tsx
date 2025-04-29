@@ -93,10 +93,11 @@ export default function SendTransactionPage() {
     { id: "recipient-1", address: "", amount: "", label: "" }
   ]);
   const [currentStep, setCurrentStep] = useState<number>(1);
-  const [fee, setFee] = useState<string>("0.0001");
+  const [fee, setFee] = useState<string>("3");
   const [feeType, setFeeType] = useState<string>("regular");
   const [isCreatingTransaction, setIsCreatingTransaction] = useState<boolean>(false);
   const [transactionId, setTransactionId] = useState<string>("");
+  const [estimatedSize, setEstimatedSize] = useState<number>(225); // Estimated tx size in vbytes
   
   // Calculate total amount
   const totalAmount = recipients.reduce(
@@ -104,8 +105,11 @@ export default function SendTransactionPage() {
     0
   );
   
+  // Calculate fee in BTC based on sat/vB rate and estimated size
+  const feeInBTC = (parseFloat(fee) * estimatedSize) / 100000000;
+  
   // Add potential fee
-  const totalWithFee = totalAmount + (parseFloat(fee) || 0);
+  const totalWithFee = totalAmount + feeInBTC;
   
   // Check if we have sufficient balance
   const hasSufficientBalance = wallet ? totalWithFee <= wallet.balance : false;
@@ -175,22 +179,22 @@ export default function SendTransactionPage() {
   const handleFeeTypeChange = (value: string): void => {
     setFeeType(value);
     
-    // Set default fee amounts based on selection
+    // Set default fee amounts based on selection (in sat/vB)
     switch (value) {
       case "low":
-        setFee("0.00005");
+        setFee("1");
         break;
       case "regular":
-        setFee("0.0001");
+        setFee("3");
         break;
       case "priority":
-        setFee("0.00025");
+        setFee("5");
         break;
       case "custom":
         // Keep current fee for custom
         break;
       default:
-        setFee("0.0001");
+        setFee("3");
     }
   };
   
@@ -384,6 +388,7 @@ export default function SendTransactionPage() {
                             step="0.00000001"
                             value={recipient.amount}
                             onChange={(e) => updateRecipient(recipient.id, "amount", e.target.value)}
+                            onWheel={(e) => e.currentTarget.blur()}
                           />
                         </div>
                         
@@ -405,7 +410,16 @@ export default function SendTransactionPage() {
               <Separator />
               
               <div className="space-y-4">
-                <h3 className="text-lg font-medium">Transaction Fee</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-medium">Transaction Fee</h3>
+                  <div className="relative group">
+                    <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-72 p-3 bg-popover text-popover-foreground text-sm rounded-md shadow-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity z-50 pointer-events-none border">
+                      <p className="font-medium mb-1">About Transaction Fees</p>
+                      <p>Fees are measured in sat/vB (satoshis per virtual byte). Higher fees increase the likelihood of your transaction being processed quickly. Current network conditions may affect confirmation times.</p>
+                    </div>
+                  </div>
+                </div>
                 
                 <div className="space-y-2">
                   <Label>Fee Priority</Label>
@@ -427,42 +441,30 @@ export default function SendTransactionPage() {
                 
                 {feeType === "custom" && (
                   <div className="space-y-2">
-                    <Label htmlFor="custom-fee">Custom Fee (BTC)</Label>
+                    <Label htmlFor="custom-fee">Custom Fee (sat/vB)</Label>
                     <Input 
                       id="custom-fee"
                       type="number"
-                      placeholder="0.00000000"
-                      min="0"
-                      step="0.00000001"
+                      placeholder="0"
+                      min="1"
+                      step="1"
                       value={fee}
                       onChange={(e) => setFee(e.target.value)}
                     />
                   </div>
                 )}
-                
-                <Alert className="bg-muted/30">
-                  <Info className="h-4 w-4" />
-                  <AlertTitle>About Transaction Fees</AlertTitle>
-                  <AlertDescription>
-                    Higher fees increase the likelihood of your transaction being processed quickly. Current network conditions may affect confirmation times.
-                  </AlertDescription>
-                </Alert>
               </div>
               
               <Separator />
               
               <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Total Bitcoin Amount:</span>
-                  <span className="font-medium">{totalAmount.toFixed(8)} BTC</span>
+                <div className="flex justify-between text-sm text-muted-foreground">
+                  <span>Fee Rate:</span>
+                  <span>{parseFloat(fee)} sat/vB</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span>Network Fee:</span>
-                  <span className="font-medium">{parseFloat(fee).toFixed(8)} BTC</span>
-                </div>
-                <div className="flex justify-between font-medium">
-                  <span>Total with Fee:</span>
-                  <span>{totalWithFee.toFixed(8)} BTC</span>
+                <div className="flex justify-between">
+                  <span className="font-medium">Total Bitcoin Amount:</span>
+                  <span className="font-bold">{totalAmount.toFixed(8)} BTC</span>
                 </div>
               </div>
               
@@ -522,7 +524,7 @@ export default function SendTransactionPage() {
                           Network Fee
                         </td>
                         <td className="py-3 px-4 text-sm text-right">
-                          {parseFloat(fee).toFixed(8)} BTC
+                          {parseFloat(fee)} sat/vB
                         </td>
                       </tr>
                       
@@ -531,7 +533,7 @@ export default function SendTransactionPage() {
                           Total
                         </td>
                         <td className="py-3 px-4 text-sm font-medium text-right">
-                          {totalWithFee.toFixed(8)} BTC
+                          {totalAmount.toFixed(8)} BTC
                         </td>
                       </tr>
                     </tbody>
