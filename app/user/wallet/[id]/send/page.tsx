@@ -19,20 +19,8 @@ import { Button } from "@/components/ui/button";
 import { 
   Card, 
   CardContent, 
-  CardDescription, 
   CardFooter, 
-  CardHeader, 
-  CardTitle 
 } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -47,6 +35,13 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { ProgressSteps } from "@/components/progress-steps";
+import { createClient } from "@/utils/supabase/client";
+import SupabaseData from "@/lib/supabase-data";
+import BackendApi from "@/lib/api/backend";
+import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
+import { satsToCurrency } from "@/lib/utils";
+
+
 
 // Mock wallet data type and example
 interface WalletData {
@@ -87,6 +82,10 @@ export default function SendTransactionPage() {
   const router = useRouter();
   const params = useParams();
   const walletId = params?.id as string;
+
+  const supabase = createClient();
+  const supabaseData = new SupabaseData(supabase);
+  const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
   
   // States
   const [wallet, setWallet] = useState<WalletData | null>(null);
@@ -113,15 +112,29 @@ export default function SendTransactionPage() {
   
   // Fetch wallet data when walletId changes
   useEffect(() => {
-    if (walletId) {
-      // Simulate API call
-      setTimeout(() => {
-        setWallet({
-          ...mockWalletData,
-          id: walletId
-        });
-      }, 300);
+
+    const loadWalletData = async () => {
+      const walletData = await supabaseData.getWalletInfo(walletId);
+      const walletBalance = await supabaseData.getWalletBalance(walletId);
+
+      const signers = walletData.user_signers.map((signer) => ({
+        name: signer.public_keys.label || signer.public_keys.device,
+        status: 'active',
+      }));
+
+      const walletDataExtended = {
+        id: walletId,
+        name: walletData.name,
+        balance: satsToCurrency(walletBalance.balance, 'BTC'),
+        value: satsToCurrency(walletBalance.balance, 'USD'),
+        scheme: `${walletData.m} of ${walletData.n}`,
+        signers: signers,
+      }
+
+      setWallet(walletDataExtended);
     }
+
+    loadWalletData();
   }, [walletId]);
   
   // Format BTC
