@@ -76,12 +76,22 @@ export default function ProtectedPage() {
           };
         }));
 
-        const walletsWithBalance = wallets.map((wallet) => ({
-          ...wallet,
-          balance: walletBalances.find((balance) => balance.id === wallet.id)?.balance || 0,
+        const lastWalletActivity = await Promise.all(wallets.map(async (wallet) => {
+          const lastActivity = await supabaseData.getLastWalletActivity(wallet.id);
+          return {
+            id: wallet.id,
+            lastActivity: lastActivity,
+          };
         }));
 
-        const walletData = walletsWithBalance.map((wallet) => ({
+        const walletDataExtended = wallets.map((wallet) => ({
+          ...wallet,
+          balance: walletBalances.find((balance) => balance.id === wallet.id)?.balance || 0,
+          lastActivity: lastWalletActivity.find((activity) => activity.id === wallet.id)?.lastActivity || wallet.created_at,
+        }));
+
+
+        const walletData = walletDataExtended.map((wallet) => ({
           id: wallet.id,
           name: wallet.name,
           balance: satsToCurrency(wallet.balance, 'BTC'),
@@ -93,9 +103,11 @@ export default function ProtectedPage() {
           })),
           serverSigners: wallet.server_signers,
           createdAt: wallet.created_at,
-          lastActivity: wallet.created_at,
+          lastActivity: wallet.lastActivity,
         }))
         .sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime());
+
+        console.log('walletData', walletData);
         
         setWallets(walletData);
       } catch (error) {

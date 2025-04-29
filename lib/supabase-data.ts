@@ -72,6 +72,28 @@ class SupabaseData {
     return data;
   }
 
+  async getLastWalletActivity(walletId: string) {
+    const { data, error } = await this
+      .supabase
+      .rpc('get_tx_history', {
+        _wallet_id: walletId,
+      })
+      .select('created_at')
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error('Error fetching last wallet activity:', error);
+      throw error;
+    }
+
+    if (data.length > 0) {
+      return data[0].created_at;
+    }
+
+    return null;
+  }
+
   async getWalletTransactions(walletId: string) {
     const { data, error } = await this
       .supabase
