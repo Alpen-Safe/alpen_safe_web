@@ -133,7 +133,7 @@ class SupabaseData {
     const { data, error } = await this
       .supabase
       .from('unsigned_transactions')
-      .select('id, created_at, is_complete, is_signing, is_broadcasted, signatures_count, multi_sig_wallets ( m, n ), psbts ( created_at, psbt_base64 )')
+      .select('id, created_at, is_complete, is_signing, is_broadcasted, signatures_count, multi_sig_wallets ( m, n )')
       .eq('id', transactionId)
       .single();
 
@@ -143,6 +143,24 @@ class SupabaseData {
     }
 
     return data;
+  }
+
+  async getLastPsbt(transactionId: string) {
+    const { data, error } = await this
+      .supabase
+      .from('unsigned_transactions')
+      .select('id, psbts ( created_at, psbt_base64 )')
+      .eq('id', transactionId)
+      .single();
+
+    if (error) {
+      console.error('Error fetching unsigned transaction:', error);
+      throw error;
+    }
+
+    let lastPsbt = data.psbts.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+
+    return lastPsbt;
   }
 }
 
