@@ -128,6 +128,10 @@ class SupabaseData {
 
     return data;
   };
+
+  async getUnsignedTransaction(transactionId: string) {
+    // TODO: Implement this
+  }
 }
 
 export default SupabaseData;

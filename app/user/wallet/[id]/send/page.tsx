@@ -39,7 +39,7 @@ import { createClient } from "@/utils/supabase/client";
 import SupabaseData from "@/lib/supabase-data";
 import BackendApi from "@/lib/api/backend";
 import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
-import { satsToCurrency } from "@/lib/utils";
+import { satsToCurrency, currencyToSats } from "@/lib/utils";
 
 
 
@@ -64,20 +64,6 @@ interface Recipient {
   label: string;
 }
 
-// Mock wallet data
-const mockWalletData: WalletData = {
-  id: "wallet-1",
-  name: "Company Treasury",
-  balance: 2.75893,
-  value: 166832.14,
-  scheme: "2 of 3",
-  signers: [
-    { name: "You", status: "active" },
-    { name: "John Doe", status: "active" },
-    { name: "Alice Smith", status: "active" },
-  ]
-};
-
 export default function SendTransactionPage() {
   const router = useRouter();
   const params = useParams();
@@ -93,11 +79,12 @@ export default function SendTransactionPage() {
     { id: "recipient-1", address: "", amount: "", label: "" }
   ]);
   const [currentStep, setCurrentStep] = useState<number>(1);
-  const [fee, setFee] = useState<string>("3");
+  const [feePerByte, setFeePerByte] = useState<string>("3");
   const [feeType, setFeeType] = useState<string>("regular");
   const [isCreatingTransaction, setIsCreatingTransaction] = useState<boolean>(false);
   const [transactionId, setTransactionId] = useState<string>("");
   const [estimatedSize, setEstimatedSize] = useState<number>(225); // Estimated tx size in vbytes
+  const [bitcoinDenomination, setBitcoinDenomination] = useState<string>("BTC");
   
   // Calculate total amount
   const totalAmount = recipients.reduce(
@@ -106,7 +93,7 @@ export default function SendTransactionPage() {
   );
   
   // Calculate fee in BTC based on sat/vB rate and estimated size
-  const feeInBTC = (parseFloat(fee) * estimatedSize) / 100000000;
+  const feeInBTC = (parseFloat(feePerByte) * estimatedSize) / 100000000;
   
   // Add potential fee
   const totalWithFee = totalAmount + feeInBTC;
@@ -182,19 +169,19 @@ export default function SendTransactionPage() {
     // Set default fee amounts based on selection (in sat/vB)
     switch (value) {
       case "low":
-        setFee("1");
+        setFeePerByte("1");
         break;
       case "regular":
-        setFee("3");
+        setFeePerByte("3");
         break;
       case "priority":
-        setFee("5");
+        setFeePerByte("5");
         break;
       case "custom":
         // Keep current fee for custom
         break;
       default:
-        setFee("3");
+        setFeePerByte("3");
     }
   };
   
@@ -210,15 +197,28 @@ export default function SendTransactionPage() {
   };
   
   // Handle creating transaction
-  const handleCreateTransaction = (): void => {
-    setIsCreatingTransaction(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      setTransactionId("tx-" + Math.random().toString(36).substring(2, 10));
+  const handleCreateTransaction = async () => {
+    try {
+      setIsCreatingTransaction(true);
+
+      const request = {
+        receivers: recipients.map((recipient) => ({
+          address: recipient.address,
+          amount: currencyToSats(parseFloat(recipient.amount), bitcoinDenomination),
+        })),
+        feePerByte: parseInt(feePerByte),
+      };
+
+      console.log('tx initiate request', request);
+      const res = await backendApi.initiateTransaction(walletId, request);
+
+      setTransactionId(res.internalTransactionId);
       setIsCreatingTransaction(false);
       setCurrentStep(3);
-    }, 2000);
+    } catch (error) {
+      console.error('Error creating transaction', error);
+      setIsCreatingTransaction(false);
+    }
   };
   
   // If wallet data is not loaded yet, show a loading state
@@ -448,8 +448,8 @@ export default function SendTransactionPage() {
                       placeholder="0"
                       min="1"
                       step="1"
-                      value={fee}
-                      onChange={(e) => setFee(e.target.value)}
+                      value={feePerByte}
+                      onChange={(e) => setFeePerByte(e.target.value)}
                     />
                   </div>
                 )}
@@ -460,7 +460,7 @@ export default function SendTransactionPage() {
               <div className="space-y-2">
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Fee Rate:</span>
-                  <span>{parseFloat(fee)} sat/vB</span>
+                  <span>{parseFloat(feePerByte)} sat/vB</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="font-medium">Total Bitcoin Amount:</span>
@@ -524,7 +524,7 @@ export default function SendTransactionPage() {
                           Network Fee
                         </td>
                         <td className="py-3 px-4 text-sm text-right">
-                          {parseFloat(fee)} sat/vB
+                          {parseFloat(feePerByte)} sat/vB
                         </td>
                       </tr>
                       

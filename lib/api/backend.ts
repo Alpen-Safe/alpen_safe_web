@@ -31,6 +31,22 @@ type HandOutAddress = {
     change: boolean;
 }
 
+type InitiateTransactionRequest = {
+    receivers: Recipient[];
+    feePerByte: number;
+}
+
+type Recipient = {
+    address: string;
+    amount: number;
+}
+
+
+type InitiateTransactionResponse = {
+    internalTransactionId: string;
+    psbtBase64: string;
+}
+
 class BackendApi extends BaseApi {
     private supabase: SupabaseClient<Database>;
     constructor({ baseUrl }: { baseUrl: string }) {
@@ -64,6 +80,9 @@ class BackendApi extends BaseApi {
 
     scanWallet = (walletId: string) => 
         this.post<object, void>(`/user/wallet/${walletId}/scan`, {});
+
+    initiateTransaction = (walletId: string, request: InitiateTransactionRequest) =>
+        this.post<InitiateTransactionRequest, InitiateTransactionResponse>(`/user/wallet/${walletId}/tx/initiate`, request);
 }
 
 export default BackendApi;
