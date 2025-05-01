@@ -93,6 +93,45 @@ export type Database = {
         }
         Relationships: []
       }
+      psbts: {
+        Row: {
+          created_at: string | null
+          id: number
+          psbt_base64: string
+          public_key_id: number | null
+          unsigned_transaction_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: number
+          psbt_base64: string
+          public_key_id?: number | null
+          unsigned_transaction_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: number
+          psbt_base64?: string
+          public_key_id?: number | null
+          unsigned_transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "psbts_public_key_id_fkey"
+            columns: ["public_key_id"]
+            isOneToOne: false
+            referencedRelation: "public_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "psbts_unsigned_transaction_id_fkey"
+            columns: ["unsigned_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "unsigned_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_keys: {
         Row: {
           account_node_derivation_path: string
@@ -249,6 +288,87 @@ export type Database = {
         }
         Relationships: []
       }
+      unsigned_transaction_inputs: {
+        Row: {
+          unsigned_transaction_id: string
+          utxo_id: number
+        }
+        Insert: {
+          unsigned_transaction_id: string
+          utxo_id: number
+        }
+        Update: {
+          unsigned_transaction_id?: string
+          utxo_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unsigned_transaction_inputs_unsigned_transaction_id_fkey"
+            columns: ["unsigned_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "unsigned_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unsigned_transaction_inputs_utxo_id_fkey"
+            columns: ["utxo_id"]
+            isOneToOne: false
+            referencedRelation: "utxos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unsigned_transactions: {
+        Row: {
+          created_at: string | null
+          id: string
+          initiated_by: string
+          is_broadcasted: boolean
+          is_cancelled: boolean
+          is_complete: boolean
+          is_signing: boolean
+          signatures_count: number
+          wallet_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id: string
+          initiated_by: string
+          is_broadcasted?: boolean
+          is_cancelled?: boolean
+          is_complete?: boolean
+          is_signing?: boolean
+          signatures_count?: number
+          wallet_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          initiated_by?: string
+          is_broadcasted?: boolean
+          is_cancelled?: boolean
+          is_complete?: boolean
+          is_signing?: boolean
+          signatures_count?: number
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unsigned_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "btc_wallet_balance"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "unsigned_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "multi_sig_wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_signers: {
         Row: {
           public_key_id: number
@@ -293,6 +413,7 @@ export type Database = {
           created_at: string
           id: number
           is_spent: boolean
+          reserved: boolean | null
           updated_at: string
           utxo: string
           value: number
@@ -303,6 +424,7 @@ export type Database = {
           created_at?: string
           id?: number
           is_spent?: boolean
+          reserved?: boolean | null
           updated_at?: string
           utxo: string
           value: number
@@ -313,6 +435,7 @@ export type Database = {
           created_at?: string
           id?: number
           is_spent?: boolean
+          reserved?: boolean | null
           updated_at?: string
           utxo?: string
           value?: number
@@ -440,13 +563,13 @@ export type Database = {
               _user_id: string
               _xpub: string
               _account_node_derivation_path: string
-              _device: string
-              _label?: string
             }
           | {
               _user_id: string
               _xpub: string
               _account_node_derivation_path: string
+              _device: string
+              _label?: string
             }
         Returns: number
       }
@@ -470,6 +593,18 @@ export type Database = {
           user_xpubs: string[]
         }[]
       }
+      get_wallet_utxos: {
+        Args: { _wallet_id: string }
+        Returns: {
+          utxo: string
+          value: number
+          is_spent: boolean
+          confirmed: boolean
+          address: string
+          address_index: number
+          change: boolean
+        }[]
+      }
       handout_addresses: {
         Args: { _wallet_id: string; _is_change?: boolean; _amount?: number }
         Returns: {
@@ -477,6 +612,18 @@ export type Database = {
           address_index: number
           change: boolean
         }[]
+      }
+      initiate_spend_transaction: {
+        Args: {
+          _unsigned_transaction_id: string
+          _wallet_id: string
+          _psbt_base64: string
+          _inputs: string[]
+          _outputs: Json
+          _fee_per_byte: number
+          _initiated_by: string
+        }
+        Returns: undefined
       }
       received_utxo_in_monitored_address: {
         Args: {
@@ -488,6 +635,17 @@ export type Database = {
           _confirmed: boolean
         }
         Returns: undefined
+      }
+      submit_signed_psbt: {
+        Args: {
+          _unsigned_transaction_id: string
+          _psbt_base64: string
+          _public_key: string
+        }
+        Returns: {
+          is_complete: boolean
+          signatures_count: number
+        }[]
       }
       user_owns_wallet: {
         Args: { wallet_id: string }
