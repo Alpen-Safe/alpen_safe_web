@@ -130,7 +130,19 @@ class SupabaseData {
   };
 
   async getUnsignedTransaction(transactionId: string) {
-    // TODO: Implement this
+    const { data, error } = await this
+      .supabase
+      .from('unsigned_transactions')
+      .select('id, created_at, is_complete, is_signing, is_broadcasted, signatures_count, multi_sig_wallets ( m, n ), psbts ( created_at, psbt_base64 )')
+      .eq('id', transactionId)
+      .single();
+
+    if (error) {
+      console.error('Error fetching unsigned transaction:', error);
+      throw error;
+    }
+
+    return data;
   }
 }
 
