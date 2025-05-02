@@ -38,7 +38,7 @@ type InitiateTransactionRequest = {
 
 type Recipient = {
     address: string;
-    amount: number;
+    value: number;
 }
 
 

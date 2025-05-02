@@ -297,13 +297,13 @@ export default function WalletDetailsPage() {
     }
   }, [walletId]);
 
-  // Poll wallet data every 10 seconds
+  // Poll wallet data every 5 seconds
   // TODO: use a supabase subscription instead
   useEffect(() => {
     if (walletId) {
       const intervalId = setInterval(() => {
         fetchAllWalletData();
-      }, 10000);
+      }, 5000);
       
       // Clean up interval on unmount
       return () => clearInterval(intervalId);

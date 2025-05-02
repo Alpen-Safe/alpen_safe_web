@@ -204,7 +204,7 @@ export default function SendTransactionPage() {
       const request = {
         receivers: recipients.map((recipient) => ({
           address: recipient.address,
-          amount: currencyToSats(parseFloat(recipient.amount), bitcoinDenomination),
+          value: currencyToSats(parseFloat(recipient.amount), bitcoinDenomination),
         })),
         feePerByte: parseInt(feePerByte),
       };
