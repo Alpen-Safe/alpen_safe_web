@@ -35,13 +35,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { createClient } from "@/utils/supabase/client";
+import SupabaseData from "@/lib/supabase-data";
+import BackendApi from "@/lib/api/backend";
+import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
+
 
 // Types
 interface WalletData {
   id: string;
   name: string;
-  balance: number;
-  value: number;
   scheme: string;
   signers: Array<{
     name: string;
@@ -85,8 +88,6 @@ type ConnectionState = "disconnected" | "connecting" | "verifying" | "connected"
 const mockWalletData: WalletData = {
   id: "wallet-1",
   name: "Company Treasury",
-  balance: 2.75893,
-  value: 166832.14,
   scheme: "2 of 3",
   signers: [
     { name: "You", status: "active" },
@@ -129,6 +130,10 @@ export default function TransactionConfirmationPage() {
   const params = useParams();
   const walletId = params?.id as string;
   const transactionId = params?.["tx-id"] as string;
+
+  const supabase = createClient();
+  const supabaseData = new SupabaseData(supabase);
+  const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
   
   // States
   const [wallet, setWallet] = useState<WalletData | null>(null);
@@ -154,14 +159,29 @@ export default function TransactionConfirmationPage() {
   const isOtherUserSigning = signerCards.some(card => card.state === "signing");
   
   // Fetch wallet and transaction data
+  const fetchWalletData = async (walletId: string) => {
+    const walletData = await supabaseData.getWalletInfo(walletId)
+
+    const d = {
+      id: walletId,
+      name: walletData.name,
+      scheme: `${walletData.m} of ${walletData.n}`,
+      signers: walletData.user_signers.map((signer) => ({
+        name: signer.public_keys.label || signer.public_keys.device,
+        status: "active"
+      }))
+    }
+    
+    setWallet(d);
+  };
+
   useEffect(() => {
     if (walletId && transactionId) {
+
+      fetchWalletData(walletId);
+
       // Simulate API calls
       setTimeout(() => {
-        setWallet({
-          ...mockWalletData,
-          id: walletId
-        });
         setTransaction({
           ...mockTransactionData,
           id: transactionId,
