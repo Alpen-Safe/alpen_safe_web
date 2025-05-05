@@ -162,6 +162,39 @@ class SupabaseData {
 
     return lastPsbt;
   }
+
+  async getUnsignedTransactionDetails(transactionId: string) {
+    const { data, error } = await this
+      .supabase
+      .from('unsigned_transactions')
+      .select('id, created_at, is_complete, is_signing, is_broadcasted, is_cancelled, signatures_count, fee_base_currency_amount, fee_per_byte, total_spent, unsigned_transaction_outputs ( amount, recipient_addresses ( address, label ) ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )')
+      .eq('id', transactionId)
+      .single();
+
+    if (error) {
+      console.error('Error fetching unsigned transaction details:', error);
+      throw error;
+    }
+
+    return data;
+  };
+
+  async getTransactionSigners(transactionId: string) {
+    const { data, error } = await this
+      .supabase
+      .from('unsigned_transactions')
+      .select('signatures_count, psbts( public_keys ( id, device, label ), created_at ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )')
+      .eq('id', transactionId)
+      .single();
+
+    if (error) {
+      console.error('Error fetching transaction signers:', error);
+      throw error;
+    }
+
+    return data;
+  };
+
 }
 
 export default SupabaseData;

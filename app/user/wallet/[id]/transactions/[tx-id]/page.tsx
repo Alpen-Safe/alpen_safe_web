@@ -7,8 +7,6 @@ import {
   ArrowLeft, 
   Shield, 
   Check, 
-  AlertCircle, 
-  Info,
   KeyRound,
   ArrowRight
 } from "lucide-react";
@@ -16,10 +14,7 @@ import { Button } from "@/components/ui/button";
 import { 
   Card, 
   CardContent, 
-  CardDescription, 
   CardFooter, 
-  CardHeader, 
-  CardTitle 
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +34,7 @@ import { createClient } from "@/utils/supabase/client";
 import SupabaseData from "@/lib/supabase-data";
 import BackendApi from "@/lib/api/backend";
 import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
+import { satsToCurrency } from "@/lib/utils";
 
 
 // Types
@@ -52,10 +48,14 @@ interface WalletData {
   }>;
 }
 
+type TransactionStatus = "pending" | "signed" | "broadcast" | "cancelled" | "confirmed" | "failed";
+
+type SignerStatus = "pending" | "signed" | "signing";
+
 interface TransactionData {
   id: string;
   walletId: string;
-  status: "pending" | "signed" | "broadcast" | "confirmed" | "failed";
+  status: TransactionStatus;
   amount: number;
   fee: number;
   recipients: Array<{
@@ -65,7 +65,7 @@ interface TransactionData {
   }>;
   signatures: Array<{
     signer: string;
-    status: "pending" | "signed";
+    status: SignerStatus;
     timestamp?: string;
   }>;
   createdAt: string;
@@ -85,16 +85,6 @@ interface SignerCard {
 type ConnectionState = "disconnected" | "connecting" | "verifying" | "connected" | "error";
 
 // Mock data
-const mockWalletData: WalletData = {
-  id: "wallet-1",
-  name: "Company Treasury",
-  scheme: "2 of 3",
-  signers: [
-    { name: "You", status: "active" },
-    { name: "John Doe", status: "active" },
-    { name: "Alice Smith", status: "active" },
-  ]
-};
 
 const mockTransactionData: TransactionData = {
   id: "tx-1",
@@ -175,31 +165,74 @@ export default function TransactionConfirmationPage() {
     setWallet(d);
   };
 
+  const fetchTransactionData = async (transactionId: string) => {
+    const transactionData = await supabaseData.getUnsignedTransactionDetails(transactionId);
+
+    const recipients = transactionData.unsigned_transaction_outputs.map((output) => ({
+      address: output.recipient_addresses?.address || "",
+      amount: satsToCurrency(output.amount, "BTC"),
+      label: output.recipient_addresses?.label || ""
+    }));
+
+    const signers = transactionData.multi_sig_wallets.user_signers.map((signer) => ({
+      signer: signer.public_keys.label || signer.public_keys.device,
+      status: "pending" as SignerStatus
+    }));
+
+    let status: TransactionStatus = transactionData.is_complete ? "signed" : "pending";
+    if (transactionData.is_broadcasted) {
+      status = "broadcast";
+    }
+
+    if (transactionData.is_cancelled) {
+      status = "cancelled";
+    }
+
+    const amount = recipients.reduce((acc, recipient) => acc + recipient.amount, 0);
+
+    const d = {
+      id: transactionId,
+      walletId: walletId,
+      status: status,
+      amount: amount,
+      fee: satsToCurrency(transactionData.fee_base_currency_amount, "BTC"),
+      recipients: recipients,
+      signatures: signers,
+      createdAt: transactionData.created_at
+    }
+
+    setTransaction(d);
+  };
+
+  const fetchTransactionSigners = async (transactionId: string) => {
+    const txData = await supabaseData.getTransactionSigners(transactionId);
+
+    const completedSigners = txData.psbts.map((psbt) => ({
+      signer: psbt.public_keys?.label || psbt.public_keys?.device || "",
+      state: "ready" as const,
+      timestamp: psbt.created_at,
+      public_key_id: psbt.public_keys?.id
+    }));
+
+    const signerCards = txData.multi_sig_wallets.user_signers.map((signer) => ({
+      signer: signer.public_keys.label || signer.public_keys.device,
+      state: completedSigners.find(s => s.public_key_id === signer.public_keys.id) ? "signed" as const : "ready" as const,
+      timestamp: completedSigners.find(s => s.public_key_id === signer.public_keys.id)?.timestamp || ""
+    }));
+
+    setSignerCards(signerCards);
+
+    setSigningProgress(txData.signatures_count);
+  };
+
   useEffect(() => {
     if (walletId && transactionId) {
 
       fetchWalletData(walletId);
 
-      // Simulate API calls
-      setTimeout(() => {
-        setTransaction({
-          ...mockTransactionData,
-          id: transactionId,
-          walletId: walletId
-        });
-        
-        // Initialize signer cards from transaction signatures
-        const initialSignerCards = mockTransactionData.signatures.map(sig => ({
-          signer: sig.signer,
-          state: sig.status === "signed" ? "signed" as const : "ready" as const,
-          timestamp: sig.timestamp
-        }));
-        setSignerCards(initialSignerCards);
-        
-        // Initialize signing progress
-        const signedCount = initialSignerCards.filter(card => card.state === "signed").length;
-        setSigningProgress(signedCount);
-      }, 300);
+      fetchTransactionData(transactionId);
+
+      fetchTransactionSigners(transactionId);
     }
   }, [walletId, transactionId]);
   
