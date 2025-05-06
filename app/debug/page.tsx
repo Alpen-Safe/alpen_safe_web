@@ -9,10 +9,10 @@ export default function DebugIndexPage() {
       
       <div className="grid gap-4">
         <Link 
-          href="/debug/hardware-wallet" 
+          href="/debug/export-xpub" 
           className="p-4 border border-border rounded bg-card text-card-foreground hover:bg-accent transition-colors"
         >
-          <h2 className="font-medium text-lg">Hardware Wallet Debug</h2>
+          <h2 className="font-medium text-lg">Export XPub</h2>
           <p className="text-muted-foreground">Test Ledger and Trezor connections and public key exports</p>
         </Link>
         

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { WalletType, NetworkType, AddressFormat } from '@/lib/types';
 import { exportPublicKey } from '@/lib/hardware-wallet';
 
-export default function HardwareWalletDebugPage() {
+export default function ExportXpubPage() {
   const [walletType, setWalletType] = useState<WalletType>('ledger');
   const [network, setNetwork] = useState<NetworkType>('mainnet');
   const [addressFormat, setAddressFormat] = useState<AddressFormat>('bech32');
@@ -45,7 +45,7 @@ export default function HardwareWalletDebugPage() {
 
   return (
     <div className="container mx-auto p-4 max-w-3xl">
-      <h1 className="text-2xl font-bold mb-6">Hardware Wallet Debug</h1>
+      <h1 className="text-2xl font-bold mb-6">Export XPub</h1>
       
       <div className="grid gap-4 mb-6">
         <div>
