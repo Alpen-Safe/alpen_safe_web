@@ -33,7 +33,7 @@ import {
 import { createClient } from "@/utils/supabase/client";
 import SupabaseData from "@/lib/supabase-data";
 import BackendApi from "@/lib/api/backend";
-import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
+import { NEXT_PUBLIC_BACKEND_URL, HARDWARE_WALLETS } from "@/lib/conf";
 import { satsToCurrency } from "@/lib/utils";
 
 
@@ -71,10 +71,7 @@ interface TransactionData {
   createdAt: string;
 }
 
-interface HardwareWallet {
-  id: string;
-  name: string;
-}
+
 
 interface SignerCard {
   signer: string;
@@ -107,14 +104,6 @@ const mockTransactionData: TransactionData = {
   createdAt: "2024-03-22T10:00:00Z"
 };
 
-const HARDWARE_WALLETS: HardwareWallet[] = [
-  { id: "ledger-nano-x", name: "Ledger Nano X" },
-  { id: "ledger-nano-s", name: "Ledger Nano S" },
-  { id: "trezor-one", name: "Trezor One" },
-  { id: "trezor-t", name: "Trezor Model T" },
-  { id: "coldcard", name: "Coldcard" }
-];
-
 export default function TransactionConfirmationPage() {
   const router = useRouter();
   const params = useParams();
@@ -131,7 +120,6 @@ export default function TransactionConfirmationPage() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [selectedDeviceType, setSelectedDeviceType] = useState<string>("");
   const [connectionState, setConnectionState] = useState<ConnectionState>("disconnected");
-  const [deviceName, setDeviceName] = useState<string>("");
   const [selectedSigner, setSelectedSigner] = useState<string>("");
   const [signingProgress, setSigningProgress] = useState<number>(0);
   const [signerCards, setSignerCards] = useState<SignerCard[]>([]);
@@ -260,7 +248,6 @@ export default function TransactionConfirmationPage() {
     // Reset all state variables
     setConnectionState("disconnected");
     setSelectedDeviceType("");
-    setDeviceName("");
     setSelectedSigner("");
     setIsConfirmed(false);
   };
@@ -278,17 +265,24 @@ export default function TransactionConfirmationPage() {
     ));
     setConnectionState("disconnected");
     setSelectedDeviceType("");
-    setDeviceName("");
     setIsModalOpen(true);
   };
   
   // Simulate device connection
-  const connectDevice = (): void => {
+  const connectDevice = async (): Promise<void> => {
     if (!selectedDeviceType) {
       return;
     }
     
     setConnectionState("connecting");
+
+    // TODO: Sign the PSBT with the device
+
+    const psbtToSign = await supabaseData.getLastPsbt(transactionId);
+
+    console.log("PSBT to sign:", psbtToSign);
+
+    console.log("Connecting to device:", selectedDeviceType);
     
     // Simulate connection process
     setTimeout(() => {
@@ -619,21 +613,6 @@ export default function TransactionConfirmationPage() {
                 </SelectContent>
               </Select>
             </div>
-            
-            {(connectionState === "disconnected" || connectionState === "error") && (
-              <div className="space-y-2">
-                <Label htmlFor="device-name">Device Label (Optional)</Label>
-                <Input 
-                  id="device-name" 
-                  placeholder="e.g., Office Ledger, Backup Trezor"
-                  value={deviceName}
-                  onChange={(e) => setDeviceName(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Add a label to help identify this device later
-                </p>
-              </div>
-            )}
             
             {connectionState === "connecting" && (
               <div className="p-4 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-md">

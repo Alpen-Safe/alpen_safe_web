@@ -151,6 +151,8 @@ class SupabaseData {
       .from('unsigned_transactions')
       .select('id, psbts ( created_at, psbt_base64 )')
       .eq('id', transactionId)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .single();
 
     if (error) {

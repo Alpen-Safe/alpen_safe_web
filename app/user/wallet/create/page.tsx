@@ -72,16 +72,12 @@ import { NEXT_PUBLIC_NETWORK, NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
 import { WalletType } from "@/lib/types";
 import { exportPublicKey, getXPubDerivationPath } from "@/lib/hardware-wallet";
 import BackendApi from "@/lib/api/backend";
+import { HARDWARE_WALLETS } from "@/lib/conf";
 
 // Define types
 type SignatureScheme = "2of3" | "3of5";
 type ConnectionState = "disconnected" | "connecting" | "verifying" | "connected" | "error";
 
-// Hardware wallet type
-interface HardwareWallet {
-  id: string;
-  name: string;
-}
 
 // Signature type
 interface xPub {
@@ -119,12 +115,7 @@ export default function CreateWalletPage() {
   // Calculate total signatures needed based on scheme
   const totalSignatures = signaturesScheme === "2of3" ? 2 : 4; // For 3of5, we need 4 user signatures + 1 Alpen signature
   
-  // Hardware wallet options
-  const HARDWARE_WALLETS: HardwareWallet[] = [
-    { id: "ledger", name: "Ledger" },
-    { id: "trezor", name: "Trezor" }
-  ];
-  
+
   // Define steps for the progress bar
   const steps = [
     { label: "Prerequisites", icon: InfoIcon },
