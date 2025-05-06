@@ -7,6 +7,7 @@ type UserXPub = {
     xpub: string;
     path: string;
     device: string;
+    masterFingerprint: string | null;
     label: string | null;
 }
 

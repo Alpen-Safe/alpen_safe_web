@@ -25,8 +25,9 @@ export interface HardwareWalletOptions {
 export interface HardwareWalletInterface {
   connect(): Promise<boolean>;
   disconnect(): Promise<void>;
-  getXPub(path: string): Promise<{ xpub: string }>;
+  getXPub(path: string): Promise<{ xpub: string, masterFingerprint: string | null }>;
   getWalletType(): WalletType;
+  signPsbt(walletName: string, publicKeys: string[], descriptor: string, psbt: string): Promise<string>;
 }
 
 // Ledger wallet implementation
@@ -54,6 +55,9 @@ export class LedgerWallet implements HardwareWalletInterface {
       this.app = new AppClient(this.transport);
       const version = await this.app.getAppAndVersion();
       console.log('Ledger app version:', version);
+
+      const fpr = await this.app.getMasterFingerprint();
+      console.log('master fingerprint:', fpr);
       
       return true;
     } catch (e) {
@@ -87,21 +91,50 @@ export class LedgerWallet implements HardwareWalletInterface {
     }
   }
 
-  async getXPub(path: string): Promise<{ xpub: string }> {
+  async getXPub(path: string): Promise<{ xpub: string, masterFingerprint: string }> {
     if (!this.app) {
       throw new Error('Ledger not connected');
     }
 
     try {      
       const result = await this.app.getExtendedPubkey(path, true);
+      const masterFingerprint = await this.app.getMasterFingerprint();
       
       return {
-        xpub: result
+        xpub: result,
+        masterFingerprint: masterFingerprint
       };
     } catch (e) {
       const error = e as Error;
       throw new Error(`Failed to get public key from Ledger: ${error.message || String(error)}`);
     }
+  }
+
+  async signPsbt(walletName: string, publicKeys: string[], descriptor: string, psbt: string): Promise<string> {
+    if (!this.app) {
+      throw new Error('Ledger not connected');
+    }
+
+
+    const multiSigPolicy = new WalletPolicy(
+      walletName,
+      descriptor,
+      publicKeys
+    );
+
+    console.log('multiSigPolicy', multiSigPolicy);
+
+    const [policyId, policyHmac] = await this.app.registerWallet(multiSigPolicy);
+
+    console.log(`Policy hmac: ${policyHmac.toString("hex")}. Store it safely (together with the policy).`);
+
+    console.assert(policyId.compare(multiSigPolicy.getId()) == 0)  //  should never fail
+
+    const result = await this.app.signPsbt(psbt, multiSigPolicy, policyHmac);
+
+    console.log('result', result);
+
+    return '';
   }
 }
 
@@ -146,7 +179,7 @@ export class TrezorWallet implements HardwareWalletInterface {
     return 'trezor';
   }
 
-  async getXPub(path: string): Promise<{ xpub: string }> {
+  async getXPub(path: string): Promise<{ xpub: string, masterFingerprint: string | null }> {
     try {
       console.log('getting xpub from trezor', path, this.network);
       const result = await TrezorConnect.getPublicKey({
@@ -160,12 +193,17 @@ export class TrezorWallet implements HardwareWalletInterface {
       }
 
       return {
-        xpub: result.payload.xpub
+        xpub: result.payload.xpub,
+        masterFingerprint: null,
       };
     } catch (e) {
       const error = e as Error;
       throw new Error(`Failed to get public key from Trezor: ${error.message || String(error)}`);
     }
+  }
+
+  async signPsbt(walletName: string, publicKeys: string[], descriptor: string, psbt: string): Promise<string> {
+    throw new Error('Trezor does not support signing PSBTs');
   }
 }
 
@@ -189,7 +227,7 @@ export async function exportPublicKey(
   walletType: WalletType,
   path: string,
   options?: HardwareWalletOptions
-): Promise<{ xpub: string }> {
+): Promise<{ xpub: string, masterFingerprint: string | null }> {
   const wallet = createHardwareWallet(walletType, options);
   
   try {
@@ -209,4 +247,17 @@ export function getXPubDerivationPath(network: NetworkType, account: number) {
   }
 
   throw new Error('Unsupported network');
+}
+
+
+export async function signPsbt(walletType: WalletType, options: HardwareWalletOptions, walletName : string, publicKeys: string[], descriptor: string, psbt: string): Promise<string> {
+  const wallet = createHardwareWallet(walletType, options);
+
+  try {
+    await wallet.connect();
+    const result = await wallet.signPsbt(walletName, publicKeys, descriptor, psbt);
+    return result;
+  } finally {
+    await wallet.disconnect();
+  }
 }

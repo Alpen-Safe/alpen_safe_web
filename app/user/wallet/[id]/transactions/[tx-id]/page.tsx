@@ -278,7 +278,7 @@ export default function TransactionConfirmationPage() {
 
     // TODO: Sign the PSBT with the device
 
-    const psbtToSign = await supabaseData.getLastPsbt(transactionId);
+    const psbtToSign = await supabaseData.getUnsignedPsbt(transactionId);
 
     console.log("PSBT to sign:", psbtToSign);
 

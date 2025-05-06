@@ -86,6 +86,7 @@ interface xPub {
   dateCollected: string;
   derivationPath: string;
   label: string | null;
+  masterFingerprint: string | null;
 }
 
 export default function CreateWalletPage() {
@@ -229,7 +230,7 @@ export default function CreateWalletPage() {
       const options = {
         network: NEXT_PUBLIC_NETWORK,
       };
-      const { xpub } = await exportPublicKey(selectedDeviceType as WalletType, derivationPath, options);
+      const { xpub, masterFingerprint } = await exportPublicKey(selectedDeviceType as WalletType, derivationPath, options);
 
       console.log('collected xpub', xpub);
       console.log('currentSignatureIndex during connection:', currentSignatureIndex);
@@ -251,7 +252,8 @@ export default function CreateWalletPage() {
         device: selectedDeviceType,
         derivationPath: derivationPath,
         dateCollected: new Date().toISOString(),
-        label: finalLabel
+        label: finalLabel,
+        masterFingerprint: masterFingerprint
       };
       
       console.log('Adding new XPub with label:', finalLabel);
@@ -623,7 +625,8 @@ export default function CreateWalletPage() {
           xpub: xpub.xPub,
           path: xpub.derivationPath,
           device: xpub.device,
-          label: xpub.label
+          label: xpub.label,
+          masterFingerprint: xpub.masterFingerprint
         }))
       });
   
