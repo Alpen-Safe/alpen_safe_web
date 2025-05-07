@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { WalletType, NetworkType } from '@/lib/types';
 import { signPsbt } from '@/lib/hwi/hardware-wallet';
+import { HardwareWalletOptions, HardwareWalletPolicy } from '@/lib/hwi/interface';
 
 export default function SignPsbtPage() {
   const [walletType, setWalletType] = useState<WalletType>('ledger');
@@ -21,7 +22,22 @@ export default function SignPsbtPage() {
     setResult('');
     
     try {
-      const result = await signPsbt(walletType, { network }, 'Test', publicKeys, walletDescriptor, psbtBase64);
+      const policy: HardwareWalletPolicy = {
+        walletName: 'Test',
+        descriptor: walletDescriptor,
+        publicKeys: publicKeys
+      };
+
+      const options: HardwareWalletOptions = {
+        network: network
+      };
+
+      const result = await signPsbt({
+        walletType,
+        options,
+        policy,
+        psbt: psbtBase64
+      });
       
       // Placeholder for actual signing functionality
       // This will be implemented later by the user
