@@ -70,7 +70,7 @@ import {
 } from "@/components/ui/tooltip";
 import { NEXT_PUBLIC_NETWORK, NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
 import { WalletType } from "@/lib/types";
-import { exportPublicKey, getXPubDerivationPath } from "@/lib/hardware-wallet";
+import { exportPublicKey, getXPubDerivationPath } from "@/lib/hwi/hardware-wallet";
 import BackendApi from "@/lib/api/backend";
 import { HARDWARE_WALLETS } from "@/lib/conf";
 

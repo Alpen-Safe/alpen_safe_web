@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { WalletType, NetworkType, AddressFormat } from '@/lib/types';
-import { exportPublicKey } from '@/lib/hardware-wallet';
+import { exportPublicKey } from '@/lib/hwi/hardware-wallet';
 
 export default function ExportXpubPage() {
   const [walletType, setWalletType] = useState<WalletType>('ledger');

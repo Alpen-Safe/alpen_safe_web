@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { WalletType, NetworkType } from '@/lib/types';
-import { signPsbt } from '@/lib/hardware-wallet';
+import { signPsbt } from '@/lib/hwi/hardware-wallet';
 
 export default function SignPsbtPage() {
   const [walletType, setWalletType] = useState<WalletType>('ledger');

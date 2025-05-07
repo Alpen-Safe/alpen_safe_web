@@ -1,0 +1,17 @@
+# Ignore auto-generated files
+database.types.ts
+supabase/
+
+# Build outputs
+.next
+build
+dist
+out
+
+# Dependencies
+node_modules
+
+# Misc
+.git
+.DS_Store
+*.log 
