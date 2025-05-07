@@ -24,14 +24,13 @@ export default function ExportXpubPage() {
     setLoading(true);
     setError(null);
     setResult('');
-    
+
     try {
-      const publicKeyResult = await exportPublicKey(
-        walletType,
-        derivationPath,
-        { network, addressFormat }
-      );
-      
+      const publicKeyResult = await exportPublicKey(walletType, derivationPath, {
+        network,
+        addressFormat,
+      });
+
       console.log('Public Key Result:', publicKeyResult);
       setResult(JSON.stringify(publicKeyResult, null, 2));
     } catch (err) {
@@ -46,49 +45,52 @@ export default function ExportXpubPage() {
   return (
     <div className="container mx-auto p-4 max-w-3xl">
       <h1 className="text-2xl font-bold mb-6">Export XPub</h1>
-      
+
       <div className="grid gap-4 mb-6">
         <div>
           <label className="block text-sm font-medium mb-1">Wallet Type</label>
           <select
             className="p-2 border border-input rounded w-full bg-background text-foreground"
             value={walletType}
-            onChange={(e) => setWalletType(e.target.value as WalletType)}
+            onChange={e => setWalletType(e.target.value as WalletType)}
           >
             <option value="ledger">Ledger</option>
             <option value="trezor">Trezor</option>
           </select>
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-1">Network</label>
           <select
             className="p-2 border border-input rounded w-full bg-background text-foreground"
             value={network}
-            onChange={(e) => setNetwork(e.target.value as NetworkType)}
+            onChange={e => setNetwork(e.target.value as NetworkType)}
           >
             <option value="mainnet">Mainnet</option>
             <option value="testnet">Testnet</option>
           </select>
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-1">Address Format</label>
           <select
             className="p-2 border border-input rounded w-full bg-background text-foreground"
             value={addressFormat}
-            onChange={(e) => setAddressFormat(e.target.value as AddressFormat)}
+            onChange={e => setAddressFormat(e.target.value as AddressFormat)}
           >
             <option value="legacy">Legacy (P2PKH)</option>
             <option value="p2sh">Nested SegWit (P2SH-P2WPKH)</option>
             <option value="bech32">Native SegWit (P2WPKH)</option>
           </select>
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-1">Derivation Path</label>
           <div className="mb-2 text-xs text-muted-foreground">
-            <p>BIP 48 Path: m / purpose' / coin_type' / account' / script_type' / change / address_index</p>
+            <p>
+              BIP 48 Path: m / purpose' / coin_type' / account' / script_type' / change /
+              address_index
+            </p>
             <p>Coin type: 0 for mainnet, 1 for testnet</p>
             <p>Script type: 1' for Nested Segwit (p2sh-p2wsh), 2' for Native Segwit (p2wsh)</p>
           </div>
@@ -96,12 +98,12 @@ export default function ExportXpubPage() {
             type="text"
             className="p-2 border border-input rounded w-full bg-background text-foreground"
             value={derivationPath}
-            onChange={(e) => setDerivationPath(e.target.value)}
+            onChange={e => setDerivationPath(e.target.value)}
             placeholder="e.g. m/48'/0'/0'/2'"
           />
         </div>
       </div>
-      
+
       <button
         className="bg-primary text-primary-foreground hover:bg-primary/90 py-2 px-4 rounded"
         onClick={handleExportPublicKey}
@@ -109,14 +111,14 @@ export default function ExportXpubPage() {
       >
         {loading ? 'Connecting...' : 'Export Public Key'}
       </button>
-      
+
       {error && (
         <div className="mt-4 p-3 bg-destructive/10 border border-destructive text-destructive rounded">
           <p className="font-semibold">Error:</p>
           <p>{error}</p>
         </div>
       )}
-      
+
       {result && (
         <div className="mt-4">
           <h2 className="text-lg font-semibold mb-2">Result:</h2>
@@ -125,7 +127,7 @@ export default function ExportXpubPage() {
           </pre>
         </div>
       )}
-      
+
       <div className="mt-6 text-sm text-muted-foreground">
         <p className="font-semibold">Instructions:</p>
         <ol className="list-decimal pl-5 space-y-1">
@@ -138,4 +140,4 @@ export default function ExportXpubPage() {
       </div>
     </div>
   );
-} 
+}

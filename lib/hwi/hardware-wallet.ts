@@ -5,7 +5,7 @@ import TrezorWallet from './trezor';
 
 // Factory function to create wallet adapters
 export function createHardwareWallet(
-  type: WalletType, 
+  type: WalletType,
   options?: HardwareWalletOptions
 ): HardwareWalletInterface {
   switch (type) {
@@ -23,9 +23,9 @@ export async function exportPublicKey(
   walletType: WalletType,
   path: string,
   options?: HardwareWalletOptions
-): Promise<{ xpub: string, masterFingerprint: string | null }> {
+): Promise<{ xpub: string; masterFingerprint: string | null }> {
   const wallet = createHardwareWallet(walletType, options);
-  
+
   try {
     await wallet.connect();
     const result = await wallet.getXPub(path);
@@ -57,16 +57,15 @@ export async function signPsbt({
   options,
   policy,
   psbt,
-  policyHmac
+  policyHmac,
 }: {
-  walletType: WalletType,
-  options: HardwareWalletOptions,
-  policy: HardwareWalletPolicy,
-  psbt: string,
-  policyHmac?: Buffer
+  walletType: WalletType;
+  options: HardwareWalletOptions;
+  policy: HardwareWalletPolicy;
+  psbt: string;
+  policyHmac?: Buffer;
 }): Promise<string> {
   const wallet = createHardwareWallet(walletType, options);
-
 
   try {
     await wallet.connect();

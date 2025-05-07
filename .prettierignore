@@ -1,6 +1,6 @@
 # Ignore auto-generated files
 database.types.ts
-supabase/
+supabase
 
 # Build outputs
 .next

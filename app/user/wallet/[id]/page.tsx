@@ -1,31 +1,26 @@
-"use client"
+'use client';
 
-import React, { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
-import Link from "next/link";
-import { 
-  ArrowLeft, 
-  Copy, 
-  ClipboardCheck, 
-  ArrowDownLeft, 
-  ArrowUpRight, 
-  Clock, 
-  Filter, 
-  Download, 
+import React, { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Copy,
+  ClipboardCheck,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Clock,
+  Filter,
+  Download,
   ChevronDown,
   Eye,
   EyeOff,
   RefreshCw,
   Shield,
-  Info
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { 
-  Card, 
-  CardContent, 
-  CardHeader, 
-  CardTitle 
-} from "@/components/ui/card";
+  Info,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,16 +28,11 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { 
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { 
+} from '@/components/ui/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -50,21 +40,19 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
-import { createClient } from "@/utils/supabase/client";
-import SupabaseData from "@/lib/supabase-data";
-import { satsToCurrency } from "@/lib/utils";
-import BackendApi from "@/lib/api/backend";
-import { NEXT_PUBLIC_BACKEND_URL } from "@/lib/conf";
-import { QRCodeSVG } from "qrcode.react";
-
-
+} from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { createClient } from '@/utils/supabase/client';
+import SupabaseData from '@/lib/supabase-data';
+import { satsToCurrency } from '@/lib/utils';
+import BackendApi from '@/lib/api/backend';
+import { NEXT_PUBLIC_BACKEND_URL } from '@/lib/conf';
+import { QRCodeSVG } from 'qrcode.react';
 
 interface Transaction {
   id: string;
   txid: string;
-  type: "incoming" | "outgoing";
+  type: 'incoming' | 'outgoing';
   amount: number;
   confirmed: boolean;
   timestamp: string;
@@ -91,66 +79,66 @@ interface WalletData {
 
 // Mock data for the wallet
 const mockWalletData: WalletData = {
-  id: "wallet-1",
-  name: "Company Treasury",
+  id: 'wallet-1',
+  name: 'Company Treasury',
   balance: 2.75893,
   value: 166832.14,
-  scheme: "2 of 3",
+  scheme: '2 of 3',
   signers: [
-    { name: "You", status: "active" },
-    { name: "John Doe", status: "active" },
-    { name: "Alice Smith", status: "active" },
+    { name: 'You', status: 'active' },
+    { name: 'John Doe', status: 'active' },
+    { name: 'Alice Smith', status: 'active' },
   ],
-  currentAddress: "bc1q8dnzc9c678fpj26xvvhyza3mcrz8jf5nk34xdw",
+  currentAddress: 'bc1q8dnzc9c678fpj26xvvhyza3mcrz8jf5nk34xdw',
   balanceHistory: [
-    { date: "2025-03-01", balance: 2.50000, value: 156250.00 },
-    { date: "2025-03-05", balance: 2.65000, value: 162650.00 },
-    { date: "2025-03-12", balance: 2.70000, value: 162000.00 },
-    { date: "2025-03-18", balance: 2.75893, value: 165535.80 },
-    { date: "2025-03-22", balance: 2.75893, value: 166832.14 }
+    { date: '2025-03-01', balance: 2.5, value: 156250.0 },
+    { date: '2025-03-05', balance: 2.65, value: 162650.0 },
+    { date: '2025-03-12', balance: 2.7, value: 162000.0 },
+    { date: '2025-03-18', balance: 2.75893, value: 165535.8 },
+    { date: '2025-03-22', balance: 2.75893, value: 166832.14 },
   ],
   transactions: [
     {
-      id: "tx1",
-      txid: "tx1",
-      type: "incoming",
+      id: 'tx1',
+      txid: 'tx1',
+      type: 'incoming',
       amount: 0.05893,
       confirmed: false,
-      timestamp: "2025-03-18T14:22:00Z",
+      timestamp: '2025-03-18T14:22:00Z',
     },
     {
-      id: "tx2",
-      txid: "tx2",
-      type: "incoming",
-      amount: 0.05000,
+      id: 'tx2',
+      txid: 'tx2',
+      type: 'incoming',
+      amount: 0.05,
       confirmed: true,
-      timestamp: "2025-03-12T09:15:00Z",
+      timestamp: '2025-03-12T09:15:00Z',
     },
     {
-      id: "tx3",
-      txid: "tx3",
-      type: "incoming",
-      amount: 0.15000,
+      id: 'tx3',
+      txid: 'tx3',
+      type: 'incoming',
+      amount: 0.15,
       confirmed: true,
-      timestamp: "2025-03-05T16:30:00Z",
+      timestamp: '2025-03-05T16:30:00Z',
     },
     {
-      id: "tx4",
-      txid: "tx4",
-      type: "outgoing",
-      amount: 0.10000,
+      id: 'tx4',
+      txid: 'tx4',
+      type: 'outgoing',
+      amount: 0.1,
       confirmed: true,
-      timestamp: "2025-03-05T11:45:00Z",
+      timestamp: '2025-03-05T11:45:00Z',
     },
     {
-      id: "tx5",
-      txid: "tx5",
-      type: "incoming",
-      amount: 2.50000,
+      id: 'tx5',
+      txid: 'tx5',
+      type: 'incoming',
+      amount: 2.5,
       confirmed: true,
-      timestamp: "2025-03-01T08:20:00Z",
-    }
-  ]
+      timestamp: '2025-03-01T08:20:00Z',
+    },
+  ],
 };
 
 export default function WalletDetailsPage() {
@@ -162,15 +150,15 @@ export default function WalletDetailsPage() {
   const supabaseData = new SupabaseData(supabase);
 
   const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
-  
+
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [isAddressCopied, setIsAddressCopied] = useState<boolean>(false);
   const [isBalanceHidden, setIsBalanceHidden] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [currentTab, setCurrentTab] = useState<string>("transactions");
+  const [currentTab, setCurrentTab] = useState<string>('transactions');
 
   const generateNewAddress = async () => {
-    console.log("Generating new address");
+    console.log('Generating new address');
     const newAddress = await backendApi.handOutAddress(walletId, {
       isChange: false,
       amount: 1,
@@ -180,37 +168,37 @@ export default function WalletDetailsPage() {
       ...currentWallet,
       currentAddress: newAddress[0].address,
     }));
-  }
+  };
 
   // Fetch wallet balance independently
   const fetchWalletBalance = async () => {
     const walletBalance = await supabaseData.getWalletBalance(walletId);
-    
+
     // Update only balance-related properties
     setWallet(currentWallet => ({
       ...currentWallet,
-      balance: satsToCurrency(walletBalance.balance, "BTC"),
-      value: satsToCurrency(walletBalance.balance, "USD"),
+      balance: satsToCurrency(walletBalance.balance, 'BTC'),
+      value: satsToCurrency(walletBalance.balance, 'USD'),
     }));
-    
-    console.log("Balance updated", walletBalance);
+
+    console.log('Balance updated', walletBalance);
   };
 
   // Fetch wallet info independently
   const fetchWalletInfo = async () => {
     const walletInfo = await supabaseData.getWalletInfo(walletId);
-    
+
     const scheme = `${walletInfo.m} of ${walletInfo.n}`;
-    const signers = walletInfo.user_signers.map((signer) => ({
+    const signers = walletInfo.user_signers.map(signer => ({
       name: signer.public_keys.label || signer.public_keys.device,
-      status: "active",
+      status: 'active',
     }));
 
     signers.push({
-      name: "Alpen",
-      status: "secondary",
+      name: 'Alpen',
+      status: 'secondary',
     });
-    
+
     // Update only info-related properties
     setWallet(currentWallet => ({
       ...currentWallet,
@@ -218,38 +206,38 @@ export default function WalletDetailsPage() {
       scheme,
       signers,
     }));
-    
-    console.log("Info updated", walletInfo);
+
+    console.log('Info updated', walletInfo);
   };
 
   const fetchTransactions = async () => {
     // TODO: Paginate the transactions
     const walletTransactions = await supabaseData.getWalletTransactions(walletId);
 
-    console.log("Wallet transactions", walletTransactions);
+    console.log('Wallet transactions', walletTransactions);
 
     const uiTransactions = [] as Array<Transaction>;
-    
-    walletTransactions.forEach((tx) => {
+
+    walletTransactions.forEach(tx => {
       // Add input transaction if present
       if (tx.input_value > 0) {
         uiTransactions.push({
           id: `${tx.transaction_id}-input`,
           txid: tx.transaction_id,
-          type: "outgoing",
-          amount: satsToCurrency(tx.input_value, "BTC"),
+          type: 'outgoing',
+          amount: satsToCurrency(tx.input_value, 'BTC'),
           confirmed: tx.confirmed,
           timestamp: tx.confirmed_at || tx.created_at,
         });
       }
-      
+
       // Add output transaction if present
       if (tx.output_value > 0) {
         uiTransactions.push({
           id: `${tx.transaction_id}-output`,
           txid: tx.transaction_id,
-          type: "incoming",
-          amount: satsToCurrency(tx.output_value, "BTC"),
+          type: 'incoming',
+          amount: satsToCurrency(tx.output_value, 'BTC'),
           confirmed: tx.confirmed,
           timestamp: tx.confirmed_at || tx.created_at,
         });
@@ -264,12 +252,12 @@ export default function WalletDetailsPage() {
 
   const fetchCurrentAddress = async () => {
     const currentAddress = await supabaseData.getFirstReceiveWalletAddress(walletId);
-    console.log("Current address", currentAddress);
+    console.log('Current address', currentAddress);
 
     if (currentAddress.length === 0) {
       await generateNewAddress();
       return;
-    } 
+    }
 
     setWallet(currentWallet => ({
       ...currentWallet,
@@ -282,7 +270,7 @@ export default function WalletDetailsPage() {
     fetchTransactions();
     fetchCurrentAddress();
   };
-  
+
   // Fetch wallet data when walletId changes
   useEffect(() => {
     if (walletId) {
@@ -290,7 +278,7 @@ export default function WalletDetailsPage() {
       if (!wallet) {
         setWallet({ id: walletId });
       }
-      
+
       // start fetches in parallel
       fetchWalletInfo();
       fetchAllWalletData();
@@ -304,14 +292,12 @@ export default function WalletDetailsPage() {
       const intervalId = setInterval(() => {
         fetchAllWalletData();
       }, 5000);
-      
+
       // Clean up interval on unmount
       return () => clearInterval(intervalId);
     }
   }, [walletId]);
-  
-  
-  
+
   // Helper function to format Bitcoin amounts
   const formatBitcoin = (amount: number | null | undefined): string => {
     if (amount === null || amount === undefined) return '0.00000000';
@@ -321,32 +307,32 @@ export default function WalletDetailsPage() {
   // Helper function to format USD amounts
   const formatUSD = (amount: number | null | undefined): string => {
     if (amount === null || amount === undefined) return '$0.00';
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
     }).format(amount);
   };
 
   // Helper function to format dates
   const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
     }).format(date);
   };
 
   // Helper function to format timestamps
   const formatTimestamp = (timestamp: string): string => {
     const date = new Date(timestamp);
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
     }).format(date);
   };
 
@@ -355,28 +341,28 @@ export default function WalletDetailsPage() {
     const date = new Date(timestamp);
     const now = new Date();
     const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
+
     if (diffInSeconds < 60) {
       return `${diffInSeconds} seconds ago`;
     }
-    
+
     const diffInMinutes = Math.floor(diffInSeconds / 60);
     if (diffInMinutes < 60) {
-      return `${diffInMinutes} minute${diffInMinutes === 1 ? "" : "s"} ago`;
+      return `${diffInMinutes} minute${diffInMinutes === 1 ? '' : 's'} ago`;
     }
-    
+
     const diffInHours = Math.floor(diffInMinutes / 60);
     if (diffInHours < 24) {
-      return `${diffInHours} hour${diffInHours === 1 ? "" : "s"} ago`;
+      return `${diffInHours} hour${diffInHours === 1 ? '' : 's'} ago`;
     }
-    
+
     const diffInDays = Math.floor(diffInHours / 24);
     if (diffInDays < 30) {
-      return `${diffInDays} day${diffInDays === 1 ? "" : "s"} ago`;
+      return `${diffInDays} day${diffInDays === 1 ? '' : 's'} ago`;
     }
-    
+
     const diffInMonths = Math.floor(diffInDays / 30);
-    return `${diffInMonths} month${diffInMonths === 1 ? "" : "s"} ago`;
+    return `${diffInMonths} month${diffInMonths === 1 ? '' : 's'} ago`;
   };
 
   // Handle copy to clipboard
@@ -385,7 +371,7 @@ export default function WalletDetailsPage() {
 
     navigator.clipboard.writeText(wallet.currentAddress).then(() => {
       setIsAddressCopied(true);
-      
+
       // Reset copy state after 2 seconds
       setTimeout(() => {
         setIsAddressCopied(false);
@@ -396,7 +382,7 @@ export default function WalletDetailsPage() {
   // Handle wallet refresh
   const handleRefresh = async (): Promise<void> => {
     setIsRefreshing(true);
-    
+
     try {
       await backendApi.scanWallet(walletId);
 
@@ -406,7 +392,7 @@ export default function WalletDetailsPage() {
 
       // TODO: Refresh the wallet data
     } catch (error) {
-      console.error("Failed to refresh wallet:", error);
+      console.error('Failed to refresh wallet:', error);
     } finally {
       setIsRefreshing(false);
     }
@@ -427,7 +413,10 @@ export default function WalletDetailsPage() {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant="outline" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
+              <Badge
+                variant="outline"
+                className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300"
+              >
                 Waiting for confirmation
               </Badge>
             </TooltipTrigger>
@@ -438,9 +427,16 @@ export default function WalletDetailsPage() {
         </TooltipProvider>
       );
     }
-    
+
     // For confirmed transactions
-    return <Badge variant="outline" className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">Confirmed</Badge>;
+    return (
+      <Badge
+        variant="outline"
+        className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300"
+      >
+        Confirmed
+      </Badge>
+    );
   };
 
   // If wallet data is not loaded yet, show a skeleton loading state
@@ -461,13 +457,13 @@ export default function WalletDetailsPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="flex flex-wrap gap-2">
             <Skeleton className="h-10 w-24" />
             <Skeleton className="h-10 w-32" />
           </div>
         </div>
-        
+
         {/* Balance card skeleton */}
         <Card>
           <CardContent className="p-6">
@@ -477,7 +473,7 @@ export default function WalletDetailsPage() {
                 <Skeleton className="h-10 w-56 mb-1" />
                 <Skeleton className="h-6 w-36" />
               </div>
-              
+
               <div className="flex gap-2 self-end md:self-auto">
                 <Skeleton className="h-10 w-10" />
                 <Skeleton className="h-10 w-32" />
@@ -485,23 +481,23 @@ export default function WalletDetailsPage() {
             </div>
           </CardContent>
         </Card>
-        
+
         {/* Tabs skeleton */}
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-1 w-full max-w-[400px] h-10 rounded-lg overflow-hidden">
             <Skeleton className="h-full rounded-l-lg" />
             <Skeleton className="h-full rounded-r-lg" />
           </div>
-          
+
           {/* Transactions skeleton */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Skeleton className="h-6 w-40" />
               <Skeleton className="h-9 w-24" />
             </div>
-            
+
             {/* Transaction cards skeleton */}
-            {[1, 2, 3].map((i) => (
+            {[1, 2, 3].map(i => (
               <Card key={i} className="overflow-hidden">
                 <div className="border-l-4 border-gray-200 h-full">
                   <CardContent className="p-4">
@@ -515,13 +511,13 @@ export default function WalletDetailsPage() {
                           <Skeleton className="h-4 w-32 mt-1" />
                         </div>
                       </div>
-                      
+
                       <div className="text-right">
                         <Skeleton className="h-5 w-28 mb-1" />
                         <Skeleton className="h-4 w-20" />
                       </div>
                     </div>
-                    
+
                     <div className="mt-4 pt-4 border-t">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <Skeleton className="h-4 w-full" />
@@ -534,7 +530,7 @@ export default function WalletDetailsPage() {
             ))}
           </div>
         </div>
-        
+
         {/* Security info skeleton */}
         <Card>
           <CardContent className="p-6">
@@ -571,11 +567,16 @@ export default function WalletDetailsPage() {
             <h1 className="text-2xl md:text-3xl font-bold">{wallet.name}</h1>
             <div className="flex items-center gap-2 mt-1">
               <Badge variant="outline">{wallet.scheme} Multi-Signature</Badge>
-              <Badge variant="outline" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">Bitcoin</Badge>
+              <Badge
+                variant="outline"
+                className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300"
+              >
+                Bitcoin
+              </Badge>
             </div>
           </div>
         </div>
-        
+
         <div className="flex flex-wrap gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -597,13 +598,13 @@ export default function WalletDetailsPage() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          
+
           <Link href={`/user/wallet/${wallet.id}/send`}>
             <Button>Send Bitcoin</Button>
           </Link>
         </div>
       </div>
-      
+
       {/* Wallet balance card */}
       <Card>
         <CardContent className="p-6">
@@ -612,28 +613,33 @@ export default function WalletDetailsPage() {
               <p className="text-sm text-muted-foreground">Current Balance</p>
               <div className="flex items-center gap-2">
                 <h2 className="text-3xl font-bold">
-                  {isBalanceHidden ? "••••••••" : formatBitcoin(wallet.balance)} BTC
+                  {isBalanceHidden ? '••••••••' : formatBitcoin(wallet.balance)} BTC
                 </h2>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="rounded-full h-8 w-8" 
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full h-8 w-8"
                   onClick={() => setIsBalanceHidden(!isBalanceHidden)}
                 >
                   {isBalanceHidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                 </Button>
               </div>
               <p className="text-lg text-muted-foreground">
-                {isBalanceHidden ? "••••••••" : formatUSD(wallet.value)}
+                {isBalanceHidden ? '••••••••' : formatUSD(wallet.value)}
               </p>
             </div>
-            
+
             <div className="flex gap-2 self-end md:self-auto">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing}>
-                      <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={handleRefresh}
+                      disabled={isRefreshing}
+                    >
+                      <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -641,7 +647,7 @@ export default function WalletDetailsPage() {
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              
+
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline">Receive Bitcoin</Button>
@@ -657,8 +663,8 @@ export default function WalletDetailsPage() {
                     <div className="p-4 border rounded-lg bg-muted/30 flex flex-col items-center gap-4">
                       {/* QR code for wallet address */}
                       <div className="w-52 h-52 flex items-center justify-center">
-                        <QRCodeSVG 
-                          value={wallet.currentAddress || ""}
+                        <QRCodeSVG
+                          value={wallet.currentAddress || ''}
                           size={200}
                           bgColor="#ffffff"
                           fgColor="#000000"
@@ -670,7 +676,7 @@ export default function WalletDetailsPage() {
                         {wallet.currentAddress}
                       </div>
                     </div>
-                    
+
                     <div className="flex justify-center">
                       <Button variant="outline" onClick={handleCopyAddress}>
                         {isAddressCopied ? (
@@ -686,21 +692,25 @@ export default function WalletDetailsPage() {
                         )}
                       </Button>
                     </div>
-                    
+
                     <div className="p-4 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-md">
                       <div className="flex items-start gap-3">
                         <Info className="h-4 w-4 mt-1 text-blue-600 dark:text-blue-400" />
                         <div className="text-sm">
                           <p className="font-medium">About Bitcoin addresses</p>
                           <p className="text-muted-foreground mt-1">
-                            This is a unique address for your wallet. You can share it with others to receive Bitcoin. Each transaction should use a new address for privacy.
+                            This is a unique address for your wallet. You can share it with others
+                            to receive Bitcoin. Each transaction should use a new address for
+                            privacy.
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={generateNewAddress}>Generate New Address</Button>
+                    <Button variant="outline" onClick={generateNewAddress}>
+                      Generate New Address
+                    </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
@@ -708,10 +718,10 @@ export default function WalletDetailsPage() {
           </div>
         </CardContent>
       </Card>
-      
+
       {/* Main content tabs */}
-      <Tabs 
-        defaultValue="transactions" 
+      <Tabs
+        defaultValue="transactions"
         value={currentTab}
         onValueChange={setCurrentTab}
         className="space-y-4"
@@ -720,7 +730,7 @@ export default function WalletDetailsPage() {
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
-        
+
         {/* Transactions tab */}
         <TabsContent value="transactions" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -730,24 +740,28 @@ export default function WalletDetailsPage() {
               Export
             </Button>
           </div>
-          
+
           <div className="space-y-4">
-            {wallet.transactions?.map((transaction) => (
+            {wallet.transactions?.map(transaction => (
               <Card key={transaction.id} className="overflow-hidden">
-                <div className={`border-l-4 ${
-                  transaction.type === "incoming" 
-                    ? "border-green-600 dark:border-green-400" 
-                    : "border-orange-600 dark:border-orange-400"
-                } h-full`}>
+                <div
+                  className={`border-l-4 ${
+                    transaction.type === 'incoming'
+                      ? 'border-green-600 dark:border-green-400'
+                      : 'border-orange-600 dark:border-orange-400'
+                  } h-full`}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                          transaction.type === "incoming"
-                            ? "bg-green-100 dark:bg-green-900"
-                            : "bg-orange-100 dark:bg-orange-900"
-                        }`}>
-                          {transaction.type === "incoming" ? (
+                        <div
+                          className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                            transaction.type === 'incoming'
+                              ? 'bg-green-100 dark:bg-green-900'
+                              : 'bg-orange-100 dark:bg-orange-900'
+                          }`}
+                        >
+                          {transaction.type === 'incoming' ? (
                             <ArrowDownLeft className="h-5 w-5 text-green-600 dark:text-green-400" />
                           ) : (
                             <ArrowUpRight className="h-5 w-5 text-orange-600 dark:text-orange-400" />
@@ -756,7 +770,7 @@ export default function WalletDetailsPage() {
                         <div>
                           <div className="flex items-center gap-2">
                             <h4 className="font-medium">
-                              {transaction.type === "incoming" ? "Received" : "Sent"}
+                              {transaction.type === 'incoming' ? 'Received' : 'Sent'}
                             </h4>
                             {renderTransactionBadge(transaction)}
                           </div>
@@ -766,23 +780,26 @@ export default function WalletDetailsPage() {
                           </div>
                         </div>
                       </div>
-                      
+
                       <div className="text-right">
-                        <p className={`font-medium ${
-                          transaction.type === "incoming"
-                            ? "text-green-600 dark:text-green-400"
-                            : "text-orange-600 dark:text-orange-400"
-                        }`}>
-                          {transaction.type === "incoming" ? "+" : "-"}{formatBitcoin(transaction.amount)} BTC
+                        <p
+                          className={`font-medium ${
+                            transaction.type === 'incoming'
+                              ? 'text-green-600 dark:text-green-400'
+                              : 'text-orange-600 dark:text-orange-400'
+                          }`}
+                        >
+                          {transaction.type === 'incoming' ? '+' : '-'}
+                          {formatBitcoin(transaction.amount)} BTC
                         </p>
                       </div>
                     </div>
-                    
+
                     <div className="mt-4 pt-4 border-t text-sm">
                       <div className="flex justify-between items-center">
                         <div>
                           <span className="text-muted-foreground mr-2">Details:</span>
-                          <a 
+                          <a
                             href={`https://mempool.space/tx/${transaction.txid}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -802,7 +819,7 @@ export default function WalletDetailsPage() {
               </Card>
             ))}
           </div>
-          
+
           {wallet.transactions?.length === 0 && (
             <Card className="border-dashed">
               <CardContent className="p-6 flex flex-col items-center justify-center text-center space-y-4">
@@ -811,7 +828,8 @@ export default function WalletDetailsPage() {
                 </div>
                 <h3 className="font-medium">No Transactions Yet</h3>
                 <p className="text-sm text-muted-foreground max-w-md">
-                  This wallet doesn't have any transaction history yet. Receive Bitcoin to get started.
+                  This wallet doesn't have any transaction history yet. Receive Bitcoin to get
+                  started.
                 </p>
                 <div className="flex gap-2 pt-2">
                   <Dialog>
@@ -825,7 +843,7 @@ export default function WalletDetailsPage() {
             </Card>
           )}
         </TabsContent>
-        
+
         {/* Analytics tab */}
         <TabsContent value="analytics" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -835,7 +853,7 @@ export default function WalletDetailsPage() {
               Filter
             </Button>
           </div>
-          
+
           <Card>
             <CardContent className="p-6">
               {/* This would be a chart in a real implementation */}
@@ -847,7 +865,7 @@ export default function WalletDetailsPage() {
                   </p>
                 </div>
               </div>
-              
+
               <div className="mt-6 space-y-4">
                 <h4 className="font-medium">Balance History</h4>
                 <div className="border rounded-lg overflow-hidden">
@@ -863,7 +881,9 @@ export default function WalletDetailsPage() {
                       {wallet.balanceHistory?.map((entry, index) => (
                         <tr key={index} className="border-t">
                           <td className="py-3 px-4 text-sm">{formatDate(entry.date)}</td>
-                          <td className="py-3 px-4 text-sm text-right">{formatBitcoin(entry.balance)} BTC</td>
+                          <td className="py-3 px-4 text-sm text-right">
+                            {formatBitcoin(entry.balance)} BTC
+                          </td>
                           <td className="py-3 px-4 text-sm text-right">{formatUSD(entry.value)}</td>
                         </tr>
                       ))}
@@ -873,7 +893,7 @@ export default function WalletDetailsPage() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardHeader>
               <CardTitle>Wallet Statistics</CardTitle>
@@ -884,23 +904,25 @@ export default function WalletDetailsPage() {
                 <p className="text-2xl font-bold">
                   {formatBitcoin(
                     wallet.transactions
-                      ?.filter(tx => tx.type === "incoming")
+                      ?.filter(tx => tx.type === 'incoming')
                       ?.reduce((sum, tx) => sum + tx.amount, 0)
-                  )} BTC
+                  )}{' '}
+                  BTC
                 </p>
               </div>
-              
+
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">Total Sent</p>
                 <p className="text-2xl font-bold">
                   {formatBitcoin(
                     wallet.transactions
-                      ?.filter(tx => tx.type === "outgoing")
+                      ?.filter(tx => tx.type === 'outgoing')
                       ?.reduce((sum, tx) => sum + tx.amount, 0)
-                  )} BTC
+                  )}{' '}
+                  BTC
                 </p>
               </div>
-              
+
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">Transaction Count</p>
                 <p className="text-2xl font-bold">{wallet.transactions?.length || 0}</p>
@@ -909,7 +931,7 @@ export default function WalletDetailsPage() {
           </Card>
         </TabsContent>
       </Tabs>
-      
+
       {/* Security information */}
       <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
         <CardContent className="p-6">
@@ -920,13 +942,15 @@ export default function WalletDetailsPage() {
             <div>
               <h3 className="font-medium">Multi-Signature Security</h3>
               <p className="text-sm text-muted-foreground mt-1">
-                This wallet is protected by a {wallet.scheme || ''} multi-signature setup. Any transaction requires approval from at least {wallet.scheme?.split(" ")[0] || ''} signers.
+                This wallet is protected by a {wallet.scheme || ''} multi-signature setup. Any
+                transaction requires approval from at least {wallet.scheme?.split(' ')[0] || ''}{' '}
+                signers.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {wallet.signers?.map((signer, index) => (
-                  <Badge 
-                    key={index} 
-                    variant={signer.status === "active" ? "default" : "secondary"}
+                  <Badge
+                    key={index}
+                    variant={signer.status === 'active' ? 'default' : 'secondary'}
                     className="font-normal"
                   >
                     {signer.name}

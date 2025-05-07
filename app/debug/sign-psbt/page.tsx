@@ -20,25 +20,25 @@ export default function SignPsbtPage() {
     setLoading(true);
     setError(null);
     setResult('');
-    
+
     try {
       const policy: HardwareWalletPolicy = {
         walletName: 'Test',
         descriptor: walletDescriptor,
-        publicKeys: publicKeys
+        publicKeys: publicKeys,
       };
 
       const options: HardwareWalletOptions = {
-        network: network
+        network: network,
       };
 
       const result = await signPsbt({
         walletType,
         options,
         policy,
-        psbt: psbtBase64
+        psbt: psbtBase64,
       });
-      
+
       // Placeholder for actual signing functionality
       // This will be implemented later by the user
       setResult(`Ready to sign PSBT with ${walletType} on ${network}`);
@@ -78,8 +78,12 @@ export default function SignPsbtPage() {
       // TODO: Use master fingerprint from db
       const mockData = {
         descriptor: `wsh(multi(2,@0/**,@1/**,@2/**))`,
-        pubKeys: [`[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`, `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`, `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`],
-        psbt: 'cHNidP8BAH0CAAAAAVCuWXpSk++T39zSYg10OHdMYGGnqBCFs6qtwPLqdn5XAQAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuAjBgAAAAAAACIAICJ+qS5xLFlsJeThZ9z4v+B7HG0Zuha8vtt5ibhIHJIDAAAAAAABASu4CwAAAAAAACIAIKLsu402jbvxtSgYqyZbWw1FShltXfdssARnix46C3wFAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchAwR46QqCBE813uyRkoLlOy8vtuNQUT0Ws6Y0VSHSAVVJIQO4XCtpT2kLTCQg3rHh/i9WKQ9Okb/1aCGXvc3GGc0EgVOuAAAA'
+        pubKeys: [
+          `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`,
+          `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
+          `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`,
+        ],
+        psbt: 'cHNidP8BAH0CAAAAAVCuWXpSk++T39zSYg10OHdMYGGnqBCFs6qtwPLqdn5XAQAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuAjBgAAAAAAACIAICJ+qS5xLFlsJeThZ9z4v+B7HG0Zuha8vtt5ibhIHJIDAAAAAAABASu4CwAAAAAAACIAIKLsu402jbvxtSgYqyZbWw1FShltXfdssARnix46C3wFAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchAwR46QqCBE813uyRkoLlOy8vtuNQUT0Ws6Y0VSHSAVVJIQO4XCtpT2kLTCQg3rHh/i9WKQ9Okb/1aCGXvc3GGc0EgVOuAAAA',
       };
 
       setWalletDescriptor(mockData.descriptor);
@@ -97,7 +101,7 @@ export default function SignPsbtPage() {
   return (
     <div className="container mx-auto p-4 max-w-3xl">
       <h1 className="text-2xl font-bold mb-6">Sign PSBT</h1>
-      
+
       <div className="grid gap-4 mb-6">
         <div>
           <label className="block text-sm font-medium mb-1">Transaction ID</label>
@@ -106,7 +110,7 @@ export default function SignPsbtPage() {
               type="text"
               className="p-2 border border-input rounded flex-grow bg-background text-foreground font-mono"
               value={transactionId}
-              onChange={(e) => setTransactionId(e.target.value)}
+              onChange={e => setTransactionId(e.target.value)}
               placeholder="Enter transaction ID (e.g. tx123, tx456)"
             />
             <button
@@ -124,19 +128,19 @@ export default function SignPsbtPage() {
           <select
             className="p-2 border border-input rounded w-full bg-background text-foreground"
             value={walletType}
-            onChange={(e) => setWalletType(e.target.value as WalletType)}
+            onChange={e => setWalletType(e.target.value as WalletType)}
           >
             <option value="ledger">Ledger</option>
             <option value="trezor">Trezor</option>
           </select>
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-1">Network</label>
           <select
             className="p-2 border border-input rounded w-full bg-background text-foreground"
             value={network}
-            onChange={(e) => setNetwork(e.target.value as NetworkType)}
+            onChange={e => setNetwork(e.target.value as NetworkType)}
           >
             <option value="mainnet">Mainnet</option>
             <option value="testnet">Testnet</option>
@@ -149,11 +153,11 @@ export default function SignPsbtPage() {
             type="text"
             className="p-2 border border-input rounded w-full bg-background text-foreground font-mono"
             value={walletDescriptor}
-            onChange={(e) => setWalletDescriptor(e.target.value)}
+            onChange={e => setWalletDescriptor(e.target.value)}
             placeholder="Enter wallet descriptor"
           />
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-1">Public Keys</label>
           {publicKeys.map((key, index) => (
@@ -162,11 +166,11 @@ export default function SignPsbtPage() {
                 type="text"
                 className="p-2 border border-input rounded flex-grow bg-background text-foreground font-mono"
                 value={key}
-                onChange={(e) => handlePublicKeyChange(index, e.target.value)}
+                onChange={e => handlePublicKeyChange(index, e.target.value)}
                 placeholder={`Public Key ${index + 1}`}
               />
-              <button 
-                className="p-2 bg-destructive text-destructive-foreground rounded hover:bg-destructive/90" 
+              <button
+                className="p-2 bg-destructive text-destructive-foreground rounded hover:bg-destructive/90"
                 onClick={() => removePublicKeyField(index)}
                 disabled={publicKeys.length <= 1}
               >
@@ -175,7 +179,7 @@ export default function SignPsbtPage() {
             </div>
           ))}
           {publicKeys.length < 5 && (
-            <button 
+            <button
               className="p-2 bg-secondary text-secondary-foreground rounded hover:bg-secondary/90 text-sm mt-1"
               onClick={addPublicKeyField}
             >
@@ -183,18 +187,18 @@ export default function SignPsbtPage() {
             </button>
           )}
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-1">PSBT Base64</label>
           <textarea
             className="p-2 border border-input rounded w-full bg-background text-foreground font-mono h-32"
             value={psbtBase64}
-            onChange={(e) => setPsbtBase64(e.target.value)}
+            onChange={e => setPsbtBase64(e.target.value)}
             placeholder="Paste your PSBT Base64 string here"
           />
         </div>
       </div>
-      
+
       <button
         className="bg-primary text-primary-foreground hover:bg-primary/90 py-2 px-4 rounded"
         onClick={handleSignPsbt}
@@ -202,14 +206,14 @@ export default function SignPsbtPage() {
       >
         {loading ? 'Processing...' : 'Sign PSBT'}
       </button>
-      
+
       {error && (
         <div className="mt-4 p-3 bg-destructive/10 border border-destructive text-destructive rounded">
           <p className="font-semibold">Error:</p>
           <p>{error}</p>
         </div>
       )}
-      
+
       {result && (
         <div className="mt-4">
           <h2 className="text-lg font-semibold mb-2">Result:</h2>
@@ -218,7 +222,7 @@ export default function SignPsbtPage() {
           </pre>
         </div>
       )}
-      
+
       <div className="mt-6 text-sm text-muted-foreground">
         <p className="font-semibold">Instructions:</p>
         <ol className="list-decimal pl-5 space-y-1">

@@ -1,29 +1,17 @@
-"use client";
+'use client';
 
-import { createClient } from "@/utils/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Plus,
-  Users,
-  Clock,
-  ChevronRight,
-  Info,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
-import SupabaseData from "@/lib/supabase-data";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { User } from "@supabase/supabase-js";
-import { Skeleton } from "@/components/ui/skeleton";
-import { satsToCurrency } from "@/lib/utils";
+import { createClient } from '@/utils/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, Users, Clock, ChevronRight, Info } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
+import SupabaseData from '@/lib/supabase-data';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { User } from '@supabase/supabase-js';
+import { Skeleton } from '@/components/ui/skeleton';
+import { satsToCurrency } from '@/lib/utils';
 
 // Define wallet type
 type Signer = {
@@ -56,70 +44,78 @@ export default function ProtectedPage() {
     async function loadUserAndWallets() {
       try {
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
         if (!user) {
-          router.push("/sign-in");
+          router.push('/sign-in');
           return;
         }
-        
+
         setUser(user);
 
         const wallets = await supabaseData.getUserWallets();
         console.log('user wallets', wallets);
 
-        const walletBalances = await Promise.all(wallets.map(async (wallet) => {
-          const balance = await supabaseData.getWalletBalance(wallet.id);
-          return {
-            id: wallet.id,
-            balance: balance.balance,
-          };
-        }));
+        const walletBalances = await Promise.all(
+          wallets.map(async wallet => {
+            const balance = await supabaseData.getWalletBalance(wallet.id);
+            return {
+              id: wallet.id,
+              balance: balance.balance,
+            };
+          })
+        );
 
-        const lastWalletActivity = await Promise.all(wallets.map(async (wallet) => {
-          const lastActivity = await supabaseData.getLastWalletActivity(wallet.id);
-          return {
-            id: wallet.id,
-            lastActivity: lastActivity,
-          };
-        }));
+        const lastWalletActivity = await Promise.all(
+          wallets.map(async wallet => {
+            const lastActivity = await supabaseData.getLastWalletActivity(wallet.id);
+            return {
+              id: wallet.id,
+              lastActivity: lastActivity,
+            };
+          })
+        );
 
-        const walletDataExtended = wallets.map((wallet) => ({
+        const walletDataExtended = wallets.map(wallet => ({
           ...wallet,
-          balance: walletBalances.find((balance) => balance.id === wallet.id)?.balance || 0,
-          lastActivity: lastWalletActivity.find((activity) => activity.id === wallet.id)?.lastActivity || wallet.created_at,
+          balance: walletBalances.find(balance => balance.id === wallet.id)?.balance || 0,
+          lastActivity:
+            lastWalletActivity.find(activity => activity.id === wallet.id)?.lastActivity ||
+            wallet.created_at,
         }));
 
-
-        const walletData = walletDataExtended.map((wallet) => ({
-          id: wallet.id,
-          name: wallet.name,
-          balance: satsToCurrency(wallet.balance, 'BTC'),
-          value: satsToCurrency(wallet.balance, 'USD'),
-          scheme: `${wallet.m} of ${wallet.n}`,
-          signers: wallet.user_signers.map((signer) => ({
-            name: signer.public_keys.label || signer.public_keys.device,
-            status: 'active',
-          })),
-          serverSigners: wallet.server_signers,
-          createdAt: wallet.created_at,
-          lastActivity: wallet.lastActivity,
-        }))
-        .sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime());
+        const walletData = walletDataExtended
+          .map(wallet => ({
+            id: wallet.id,
+            name: wallet.name,
+            balance: satsToCurrency(wallet.balance, 'BTC'),
+            value: satsToCurrency(wallet.balance, 'USD'),
+            scheme: `${wallet.m} of ${wallet.n}`,
+            signers: wallet.user_signers.map(signer => ({
+              name: signer.public_keys.label || signer.public_keys.device,
+              status: 'active',
+            })),
+            serverSigners: wallet.server_signers,
+            createdAt: wallet.created_at,
+            lastActivity: wallet.lastActivity,
+          }))
+          .sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime());
 
         console.log('walletData', walletData);
-        
+
         setWallets(walletData);
       } catch (error) {
-        console.error("Error loading user data:", error);
+        console.error('Error loading user data:', error);
       } finally {
         setLoading(false);
       }
     }
-    
+
     loadUserAndWallets();
   }, [router]);
-  
+
   if (loading) {
     return (
       <div className="flex-1 w-full flex flex-col gap-12">
@@ -134,7 +130,7 @@ export default function ProtectedPage() {
 
         {/* Overview summary cards skeleton */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
+          {[1, 2, 3].map(i => (
             <Card key={i} className="overflow-hidden">
               <CardHeader className="pb-2">
                 <Skeleton className="h-4 w-36 mb-1" />
@@ -155,7 +151,7 @@ export default function ProtectedPage() {
           </div>
 
           <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
+            {[1, 2, 3].map(i => (
               <Card key={i} className="overflow-hidden">
                 <div className="border-l-4 border-blue-600/30 dark:border-blue-400/30 h-full animate-pulse">
                   <div className="p-6">
@@ -165,7 +161,7 @@ export default function ProtectedPage() {
                           <Skeleton className="h-6 w-40" />
                           <Skeleton className="h-5 w-16" />
                         </div>
-                        
+
                         <div className="flex items-baseline gap-3">
                           <Skeleton className="h-6 w-32" />
                           <Skeleton className="h-4 w-24" />
@@ -182,7 +178,7 @@ export default function ProtectedPage() {
                       <div className="space-y-2 flex-1">
                         <Skeleton className="h-4 w-24 mb-1" />
                         <div className="flex flex-wrap gap-2">
-                          {[1, 2, 3].map((idx) => (
+                          {[1, 2, 3].map(idx => (
                             <Skeleton key={idx} className="h-6 w-16" />
                           ))}
                         </div>
@@ -220,7 +216,7 @@ export default function ProtectedPage() {
       </div>
     );
   }
-  
+
   if (!user) {
     return null; // Router will handle redirect
   }
@@ -232,19 +228,19 @@ export default function ProtectedPage() {
 
   // Helper function to format USD amounts
   const formatUSD = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
     }).format(amount);
   };
 
   // Helper function to format dates
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
     }).format(date);
   };
 
@@ -253,7 +249,7 @@ export default function ProtectedPage() {
       {/* Header and welcome section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Welcome, {user.email?.split("@")[0]}</h1>
+          <h1 className="text-3xl font-bold mb-2">Welcome, {user.email?.split('@')[0]}</h1>
           <p className="text-muted-foreground">
             Manage your secure Bitcoin multi-signature wallets
           </p>
@@ -315,7 +311,7 @@ export default function ProtectedPage() {
         </div>
 
         <div className="space-y-4">
-          {wallets.map((wallet) => (
+          {wallets.map(wallet => (
             <Card key={wallet.id} className="overflow-hidden">
               <div className="border-l-4 border-blue-600 dark:border-blue-400 h-full">
                 <div className="p-6">
@@ -327,14 +323,12 @@ export default function ProtectedPage() {
                           {wallet.scheme}
                         </Badge>
                       </div>
-                      
+
                       <div className="flex items-baseline gap-3">
                         <span className="text-xl font-medium">
                           {formatBitcoin(wallet.balance)} BTC
                         </span>
-                        <span className="text-muted-foreground">
-                          {formatUSD(wallet.value)}
-                        </span>
+                        <span className="text-muted-foreground">{formatUSD(wallet.value)}</span>
                       </div>
                     </div>
 
@@ -345,9 +339,7 @@ export default function ProtectedPage() {
                         </Button>
                       </Link>
                       <Link href={`/user/wallet/${wallet.id}/send`}>
-                        <Button size="sm">
-                          Send
-                        </Button>
+                        <Button size="sm">Send</Button>
                       </Link>
                     </div>
                   </div>
@@ -360,15 +352,13 @@ export default function ProtectedPage() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {wallet.signers.map((signer, idx) => (
-                          <Badge 
-                            key={`user-${idx}`} 
-                            variant={signer.status === "active" ? "default" : "secondary"}
+                          <Badge
+                            key={`user-${idx}`}
+                            variant={signer.status === 'active' ? 'default' : 'secondary'}
                             className="font-normal"
                           >
                             {signer.name}
-                            {signer.status === "pending" && (
-                              <Clock className="ml-1 h-3 w-3" />
-                            )}
+                            {signer.status === 'pending' && <Clock className="ml-1 h-3 w-3" />}
                           </Badge>
                         ))}
                         {/* Server signers (blurred) */}
