@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { WalletType, NetworkType } from '@/lib/types';
-import { signPsbt } from '@/lib/hwi/hardware-wallet';
+import { signPsbt, registerWallet } from '@/lib/hwi/hardware-wallet';
 import { HardwareWalletOptions, HardwareWalletPolicy } from '@/lib/hwi/interface';
 
 export default function SignPsbtPage() {
@@ -10,11 +10,13 @@ export default function SignPsbtPage() {
   const [network, setNetwork] = useState<NetworkType>('testnet');
   const [psbtBase64, setPsbtBase64] = useState<string>('');
   const [walletDescriptor, setWalletDescriptor] = useState<string>('');
+  const [walletName, setWalletName] = useState<string>('');
   const [publicKeys, setPublicKeys] = useState<string[]>(['', '', '']);
   const [result, setResult] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [transactionId, setTransactionId] = useState<string>('');
+  const [policyHmacHex, setPolicyHmacHex] = useState<string>('');
 
   const handleSignPsbt = async () => {
     setLoading(true);
@@ -23,7 +25,7 @@ export default function SignPsbtPage() {
 
     try {
       const policy: HardwareWalletPolicy = {
-        walletName: 'Test',
+        walletName: walletName,
         descriptor: walletDescriptor,
         publicKeys: publicKeys,
       };
@@ -32,11 +34,17 @@ export default function SignPsbtPage() {
         network: network,
       };
 
+      // Convert hex string to Buffer if present
+      const policyHmac = policyHmacHex ? Buffer.from(policyHmacHex, 'hex') : undefined;
+
+      console.log('policyHmac', policyHmac);
+
       const result = await signPsbt({
         walletType,
         options,
         policy,
         psbt: psbtBase64,
+        policyHmac,
       });
 
       // Placeholder for actual signing functionality
@@ -45,6 +53,42 @@ export default function SignPsbtPage() {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err);
       console.error('Error signing PSBT:', errorMessage);
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegisterWallet = async () => {
+    setLoading(true);
+    setError(null);
+    setResult('');
+
+    try {
+      const policy: HardwareWalletPolicy = {
+        walletName: walletName,
+        descriptor: walletDescriptor,
+        publicKeys: publicKeys,
+      };
+
+      const options: HardwareWalletOptions = {
+        network: network,
+      };
+
+      const result = await registerWallet({
+        walletType,
+        options,
+        policy,
+      });
+
+      const { policyId, policyHmac } = result;
+
+      console.log('Register wallet hmac:', policyHmac.toString('hex'));
+      setPolicyHmacHex(policyHmac.toString('hex'));
+      setResult(`Wallet registered successfully with ${walletType} on ${network}`);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      console.error('Error registering wallet:', errorMessage);
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -77,15 +121,19 @@ export default function SignPsbtPage() {
     try {
       // TODO: Use master fingerprint from db
       const mockData = {
-        descriptor: `wsh(multi(2,@0/**,@1/**,@2/**))`,
+        walletName: 'Test',
+        descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
         pubKeys: [
           `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`,
           `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
           `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`,
         ],
         psbt: 'cHNidP8BAH0CAAAAAVCuWXpSk++T39zSYg10OHdMYGGnqBCFs6qtwPLqdn5XAQAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuAjBgAAAAAAACIAICJ+qS5xLFlsJeThZ9z4v+B7HG0Zuha8vtt5ibhIHJIDAAAAAAABASu4CwAAAAAAACIAIKLsu402jbvxtSgYqyZbWw1FShltXfdssARnix46C3wFAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchAwR46QqCBE813uyRkoLlOy8vtuNQUT0Ws6Y0VSHSAVVJIQO4XCtpT2kLTCQg3rHh/i9WKQ9Okb/1aCGXvc3GGc0EgVOuAAAA',
+        policyHmac: 'a3e555d2dbe76d3c52ee744cbdbd82f44680d6221c0f60171a0eb0ee4a9820c1',
       };
 
+      setPolicyHmacHex(mockData.policyHmac);
+      setWalletName(mockData.walletName);
       setWalletDescriptor(mockData.descriptor);
       setPublicKeys(mockData.pubKeys);
       setPsbtBase64(mockData.psbt);
@@ -148,6 +196,17 @@ export default function SignPsbtPage() {
         </div>
 
         <div>
+          <label className="block text-sm font-medium mb-1">Wallet Name</label>
+          <input
+            type="text"
+            className="p-2 border border-input rounded w-full bg-background text-foreground"
+            value={walletName}
+            onChange={e => setWalletName(e.target.value)}
+            placeholder="Enter wallet name"
+          />
+        </div>
+
+        <div>
           <label className="block text-sm font-medium mb-1">Wallet Descriptor</label>
           <input
             type="text"
@@ -197,6 +256,17 @@ export default function SignPsbtPage() {
             placeholder="Paste your PSBT Base64 string here"
           />
         </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1">Policy Hmac (Hex)</label>
+          <input
+            type="text"
+            className="p-2 border border-input rounded w-full bg-background text-foreground font-mono"
+            value={policyHmacHex}
+            onChange={e => setPolicyHmacHex(e.target.value)}
+            placeholder="Policy Hmac in hex format (provided after registering wallet)"
+          />
+        </div>
       </div>
 
       <button
@@ -205,6 +275,14 @@ export default function SignPsbtPage() {
         disabled={loading || !psbtBase64.trim()}
       >
         {loading ? 'Processing...' : 'Sign PSBT'}
+      </button>
+
+      <button
+        className="bg-secondary text-secondary-foreground hover:bg-secondary/90 py-2 px-4 rounded ml-2"
+        onClick={handleRegisterWallet}
+        disabled={loading || !walletDescriptor.trim() || publicKeys.some(key => !key.trim())}
+      >
+        {loading ? 'Processing...' : 'Register Wallet'}
       </button>
 
       {error && (

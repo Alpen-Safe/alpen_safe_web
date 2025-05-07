@@ -75,3 +75,29 @@ export async function signPsbt({
     await wallet.disconnect();
   }
 }
+
+/**
+ * Register a wallet on the hardware wallet.
+ * @param walletType The type of wallet to register.
+ * @param options The options for the wallet.
+ * @param policy The policy of the wallet to register.
+ */
+export async function registerWallet({
+  walletType,
+  options,
+  policy,
+}: {
+  walletType: WalletType;
+  options: HardwareWalletOptions;
+  policy: HardwareWalletPolicy;
+}): Promise<{ policyId: Buffer; policyHmac: Buffer }> {
+  const wallet = createHardwareWallet(walletType, options);
+
+  try {
+    await wallet.connect();
+    const result = await wallet.registerWallet(policy);
+    return result;
+  } finally {
+    await wallet.disconnect();
+  }
+}

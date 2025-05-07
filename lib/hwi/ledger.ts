@@ -105,11 +105,9 @@ class LedgerWallet implements HardwareWalletInterface {
       policy.publicKeys
     );
 
-    const [policyId, policyHmac] = await this.app.registerWallet(multiSigPolicy);
+    console.log('registering multiSigPolicy', multiSigPolicy);
 
-    console.log(
-      `Policy hmac: ${policyHmac.toString('hex')}. Store it safely (together with the policy).`
-    );
+    const [policyId, policyHmac] = await this.app.registerWallet(multiSigPolicy);
 
     console.assert(policyId.compare(multiSigPolicy.getId()) == 0); //  should never fail
 
@@ -131,7 +129,7 @@ class LedgerWallet implements HardwareWalletInterface {
       policy.publicKeys
     );
 
-    console.log('multiSigPolicy', multiSigPolicy);
+    console.log('using multiSigPolicy', multiSigPolicy);
 
     const result = await this.app.signPsbt(psbt, multiSigPolicy, policyHmac);
 
