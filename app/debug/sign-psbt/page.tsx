@@ -119,25 +119,43 @@ export default function SignPsbtPage() {
     setError(null);
 
     try {
-      // TODO: Use master fingerprint from db
-      const mockData = {
-        walletName: 'Test',
-        descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
-        pubKeys: [
-          `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`,
-          `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
-          `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`,
-        ],
-        psbt: 'cHNidP8BAKYCAAAAAgKGbmHCtZXefcne0zpzSoEzTVvG2EEaxyVXvDfx+xBsAAAAAAD/////NA2Ukz1dsp643hKsuW2n+xoPN/bhIHBC3WaZfwB4Gx4BAAAAAP////8C6AMAAAAAAAAWABTPi8B/jn4WGq5yYb6yNz0u3bW+4JckAAAAAAAAIgAgIn6pLnEsWWwl5OFn3Pi/4HscbRm6Fry+23mJuEgckgMAAAAAAAEBK+gDAAAAAAAAIgAgouy7jTaNu/G1KBirJltbDUVKGW1d92ywBGeLHjoLfAUBBWlSIQJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtyEDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkhA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBU64iBgJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtxxCj4cTMAAAgAEAAIAAAACAAgAAgAAAAAAAAAAAIgYDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkcQo+HEzAAAIABAACAAQAAgAIAAIAAAAAAAAAAACIGA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBCAAAAAAAAAAAAAEBKxAnAAAAAAAAIgAgouy7jTaNu/G1KBirJltbDUVKGW1d92ywBGeLHjoLfAUBBWlSIQJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtyEDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkhA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBU64iBgJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtxxCj4cTMAAAgAEAAIAAAACAAgAAgAAAAAAAAAAAIgYDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkcQo+HEzAAAIABAACAAQAAgAIAAIAAAAAAAAAAACIGA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBCAAAAAAAAAAAAAAA',
-        policyHmac: 'a3e555d2dbe76d3c52ee744cbdbd82f44680d6221c0f60171a0eb0ee4a9820c1',
-      };
+      // Different mock data based on wallet type
+      let mockData;
+      
+      if (walletType === 'trezor') {
+        mockData = {
+          walletName: 'Trezor Test',
+          descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
+          pubKeys: [
+            `[76223a6e/48'/1'/0'/2']tpubDEGQeFR2yCzCoTRtZf5CRi8drvYGJB8YkUvCc7hcxdyQMkQgSxGQspmN4uQAhw4TynQ5qGXqeKMKbYVxcpZ3UQtR1wHXAffTfE3bWnqYXSp`,
+            `[fe4565ae/48'/1'/0'/2']tpubDEuxzXgx3rjhbPYL2RM9NPb7hg4gMZbxaFB3TMJfopJm9CdnRKN1AKQGqxgTPXMUiLQ5mLyK5cxCLRPfTrC9Rz2LBpDs3ktgpHtF1CT4J8B`,
+            `[92f78431/48'/1'/0'/2']tpubDFQwivwc9Kgmv67MK5EJrjW1EYs9yrVmJtXTcFjmw9YCbPkCwUzXfBYRcnS8iiQVY4TzQPfCPJbhUWEa6H1z5J8DBPeYGQYj81xkTJzXXQD`,
+          ],
+          psbt: 'cHNidP8BAKcCAAAAAiZ/1fP2EqFHOZ3yYxpriOUU0KFPB5F8JcuJeQeVLksFAAAAAP////9G1RFVRExNAqG2cRuQZf/xqED5+U3jPBNhUPjqD2AO9QAAAAD/////AoDw+gAAAAAAFgAUxFKVLIj4+FSJW2FbT6wMh+9hZbdOJAAAAAAAACIAILsYrHmLHrA+WE9j30V0Kra+D9a1yTnGDtjY/BQ2J+KTAAAAAAEBK4DwygAAAAAAIgAgndqXuKWdZEM7R6aYTP2VXOo/1Dk9hYLL/dG+61VFEccBAQVpUiEDXjA75ITCpUjWlU9n/GBymQJQjuVL9zIpOyX4B2J71DkhA57IVRoFA8EgOlvXiYXz1/tZEO562Y8dGDWIuUDm6TLvUiED6YYV9AzRH3fb3/JI+IrZSKV3w5gu9yZTj+Jb+zDZAfdTriICA57IVRoFA8EgOlvXiYXz1/tZEO562Y8dGDWIuUDm6TLvHP1sZIIwAACAAwAAgAIAAIAAAAAAAAAAAAAiBgNeOSLLGSPtfjHOJQPxqXxTvFiW+uFgzX3Ydl1iN9VZLghreSMHMAAAgAEAAIACAACAAAAAAAIAAAAiBgPphhX0DNEfd9vf8kj4itlIpXfDmC73JlOP4lv7MNkB9xz9bGSCMAAAgAMAAIABAACAAAAAAAAAAAAAIgYDnshVGgUDwSA6W9eJhfPX+1kQ7nrZjx0YNYi5QObpMu8c/WxkgjAAAIADAACAAgAAgAAAAAAAAAAAAAA=',
+          policyHmac: 'b4f665d3fbee76d3c52ee744cbdbd82f44680d6221c0f60171a0eb0ee4a9820c2',
+        };
+        setResult(`Trezor transaction loaded successfully`);
+      } else {
+        // Default Ledger mock data
+        mockData = {
+          walletName: 'Ledger Test',
+          descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
+          pubKeys: [
+            `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`,
+            `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
+            `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`,
+          ],
+          psbt: 'cHNidP8BAKYCAAAAAgKGbmHCtZXefcne0zpzSoEzTVvG2EEaxyVXvDfx+xBsAAAAAAD/////NA2Ukz1dsp643hKsuW2n+xoPN/bhIHBC3WaZfwB4Gx4BAAAAAP////8C6AMAAAAAAAAWABTPi8B/jn4WGq5yYb6yNz0u3bW+4JckAAAAAAAAIgAgIn6pLnEsWWwl5OFn3Pi/4HscbRm6Fry+23mJuEgckgMAAAAAAAEBK+gDAAAAAAAAIgAgouy7jTaNu/G1KBirJltbDUVKGW1d92ywBGeLHjoLfAUBBWlSIQJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtyEDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkhA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBU64iBgJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtxxCj4cTMAAAgAEAAIAAAACAAgAAgAAAAAAAAAAAIgYDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkcQo+HEzAAAIABAACAAQAAgAIAAIAAAAAAAAAAACIGA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBCAAAAAAAAAAAAAEBKxAnAAAAAAAAIgAgouy7jTaNu/G1KBirJltbDUVKGW1d92ywBGeLHjoLfAUBBWlSIQJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtyEDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkhA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBU64iBgJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtxxCj4cTMAAAgAEAAIAAAACAAgAAgAAAAAAAAAAAIgYDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkcQo+HEzAAAIABAACAAQAAgAIAAIAAAAAAAAAAACIGA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBCAAAAAAAAAAAAAAA',
+          policyHmac: 'a3e555d2dbe76d3c52ee744cbdbd82f44680d6221c0f60171a0eb0ee4a9820c1',
+        };
+        setResult(`Ledger transaction loaded successfully`);
+      }
 
       setPolicyHmacHex(mockData.policyHmac);
       setWalletName(mockData.walletName);
       setWalletDescriptor(mockData.descriptor);
       setPublicKeys(mockData.pubKeys);
       setPsbtBase64(mockData.psbt);
-      setResult(`Transaction tx123 loaded successfully`);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err);
       setError(`Error loading transaction: ${errorMessage}`);

@@ -1,0 +1,7 @@
+We are building a Multi Signature bitcoin wallet web app. This is the frontend.
+The stack is next.js, TailwindCSS and Supabase.
+The backend is running on a server, we interact to it though @lib/api/backend. 
+This app is connected directly to supabase to efficiently read data.
+This is an MVP. We keep it simple but elegant. We use shadcn components where possible. 
+We make sure to support both light and dark mode.
+We use best practices for security when reading data from DB.

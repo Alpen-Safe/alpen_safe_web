@@ -47,19 +47,35 @@ class TrezorWallet implements HardwareWalletInterface {
 
   async getXPub(path: string): Promise<{ xpub: string; masterFingerprint: string | null }> {
     try {
+      // not working...
+      // console.log('getting master fingerprint from trezor');
+      // const masterFingerprint = await TrezorConnect.getPublicKey({
+      //   path: 'm/0\'',
+      //   coin: 'btc',
+      //   showOnTrezor: false,
+      // });
+
+      // if (!masterFingerprint.success) {
+      //   throw new Error(masterFingerprint.payload.error);
+      // }
+
+      // const fingerprint = masterFingerprint.payload.fingerprint.toString(16);
+
+      // console.log('master fingerprint:', fingerprint);
+
       console.log('getting xpub from trezor', path, this.network);
-      const result = await TrezorConnect.getPublicKey({
+      const xpubResult = await TrezorConnect.getPublicKey({
         path,
         coin: this.network === bitcoin.networks.bitcoin ? 'btc' : 'testnet',
         showOnTrezor: true,
       });
 
-      if (!result.success) {
-        throw new Error(result.payload.error);
+      if (!xpubResult.success) {
+        throw new Error(xpubResult.payload.error);
       }
 
       return {
-        xpub: result.payload.xpub,
+        xpub: xpubResult.payload.xpub,
         masterFingerprint: null,
       };
     } catch (e) {
@@ -75,6 +91,7 @@ class TrezorWallet implements HardwareWalletInterface {
   }
 
   async signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer): Promise<string> {
+    
     throw new Error('Trezor does not support signing PSBTs');
   }
 }
