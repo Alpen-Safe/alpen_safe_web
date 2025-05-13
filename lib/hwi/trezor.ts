@@ -2,11 +2,11 @@ import * as bitcoin from 'bitcoinjs-lib';
 import TrezorConnect from '@trezor/connect-web';
 import { WalletType } from '../types';
 import { HardwareWalletOptions, HardwareWalletPolicy, HardwareWalletInterface } from './interface';
-import { Psbt, networks } from 'bitcoinjs-lib';
-import { WitnessScript } from 'bip174/src/lib/interfaces';
-import { SignTransaction } from '@trezor/connect-web';
+import { Psbt } from 'bitcoinjs-lib';
 import { BIP32Factory } from 'bip32';
 import * as ecc from 'tiny-secp256k1';
+import { MultisigPubkeysOrder } from '@trezor/protobuf/lib/messages';
+import { RefTransaction } from '@trezor/connect/lib/types/api/bitcoin';
 
 // Initialize bip32 with the secp256k1
 const bip32 = BIP32Factory(ecc);
@@ -20,6 +20,7 @@ interface TrezorMultisig {
   m: number;
   pubkeys: TrezorMultisigPubkey[];
   signatures: string[];
+  pubkeys_order: MultisigPubkeysOrder;
 };
 
 /**
@@ -29,7 +30,7 @@ interface TrezorInput {
   address_n: number[];
   prev_index: number;
   prev_hash: string;
-  amount: number;
+  amount: string;
   script_type: "SPENDADDRESS" | "SPENDMULTISIG" | "SPENDWITNESS" | "SPENDP2SHWITNESS" | "SPENDTAPROOT";
   multisig: TrezorMultisig;
 }
@@ -50,6 +51,7 @@ interface TrezorTxData {
   inputs: TrezorInput[];
   outputs: TrezorOutput[];
   coin: string;
+  refTxs?: any[] | undefined;
 }
 
 /**
@@ -197,12 +199,34 @@ extractTrezorTxDataFromPsbt(
   if (!descriptorInfo) {
     throw new Error('Failed to parse wallet descriptor');
   }
+
+  const refTxs: RefTransaction[] = [];
+
+  for (let i = 0; i < psbt.data.inputs.length; i++) {
+    const input = psbt.data.inputs[i];
+    if (!input.nonWitnessUtxo) {
+      continue;
+    };
   
-  // // Find which key is from the Trezor device (the one marked with 'm/')
-  // const trezorKeyIndex = descriptorInfo.keyOrigins.findIndex(origin => origin.startsWith('m/'));
-  // if (trezorKeyIndex === -1) {
-  //   throw new Error('Could not find Trezor key in descriptor (should be marked with m/)');
-  // }
+    const tx = bitcoin.Transaction.fromBuffer(input.nonWitnessUtxo);
+    const hash = tx.getHash().reverse().toString('hex');
+  
+    refTxs.push({
+      hash,
+      version: tx.version,
+      lock_time: tx.locktime,
+      inputs: tx.ins.map((input) => ({
+        prev_hash: Buffer.from(input.hash).reverse().toString('hex'),
+        prev_index: input.index,
+        script_sig: input.script.toString('hex'),
+        sequence: input.sequence,
+      })),
+      bin_outputs: tx.outs.map((output, n) => ({
+        amount: output.value,
+        script_pubkey: output.script.toString('hex'),
+      })),
+    });
+  }
   
   // Process all inputs - we know they're all native segwit multisig
   for (let i = 0; i < psbt.data.inputs.length; i++) {
@@ -219,7 +243,7 @@ extractTrezorTxDataFromPsbt(
     
     const pubkeys = input.bip32Derivation?.map((d, index) => {
       const fullPath = this.parseDerivationPath(d.path);
-      const path = fullPath;
+      const path = fullPath.slice(-2);
       return {
         node: descriptorInfo.xpubs[index],
         address_n: path
@@ -232,7 +256,8 @@ extractTrezorTxDataFromPsbt(
     const multisig: TrezorMultisig = {
       m: descriptorInfo.m,
       pubkeys: pubkeys,
-      signatures: new Array(pubkeys.length).fill('')
+      signatures: [],
+      pubkeys_order: MultisigPubkeysOrder.LEXICOGRAPHIC
     };
     
     // Create the input structure for Trezor
@@ -240,7 +265,7 @@ extractTrezorTxDataFromPsbt(
       address_n,
       prev_index: inputData.index,
       prev_hash: Buffer.from(inputData.hash).reverse().toString('hex'), // Trezor expects reversed hash
-      amount: input.witnessUtxo ? input.witnessUtxo.value : 0,
+      amount: input.witnessUtxo ? input.witnessUtxo.value.toString() : '0',
       script_type,
       multisig
     };
@@ -289,11 +314,17 @@ extractTrezorTxDataFromPsbt(
     txOutputs.push(txOutput);
   }
   
-  return {
+  const result: TrezorTxData = {
     inputs: txInputs,
     outputs: txOutputs,
-    coin: this.network === bitcoin.networks.bitcoin ? 'btc' : 'test'
+    coin: this.network === bitcoin.networks.bitcoin ? 'btc' : 'test',
   };
+  
+  if (refTxs.length > 0) {
+    result.refTxs = refTxs;
+  }
+  
+  return result;
 }
 
 /**
@@ -339,43 +370,6 @@ private parseWalletDescriptor(descriptor: string): {
   } catch (e) {
     console.error('Error parsing wallet descriptor:', e);
     return null;
-  }
-}
-
-/**
- * Convert a tpub to the node format Trezor expects
- * @param xpub - The extended public key
- * @returns Trezor-compatible node object
- */
-private xpubToTrezorNode(xpub: string): {
-  depth: number;
-  fingerprint: number;
-  child_num: number;
-  chain_code: string;
-  public_key: string;
-} {
-  try {
-    // Parse the xpub
-    const hdNode = bip32.fromBase58(xpub, this.network);
-    
-    return {
-      depth: hdNode.depth,
-      fingerprint: hdNode.parentFingerprint,
-      child_num: hdNode.index,
-      chain_code: hdNode.chainCode.toString(),
-      public_key: hdNode.publicKey.toString()
-    };
-  } catch (e) {
-    console.error('Error converting xpub to Trezor node:', e);
-    
-    // Return a placeholder if parsing fails
-    return {
-      depth: 0,
-      fingerprint: 0,
-      child_num: 0,
-      chain_code: '0'.repeat(64),
-      public_key: '0'.repeat(66)
-    };
   }
 }
 
