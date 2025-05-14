@@ -7,6 +7,7 @@ import { BIP32Factory } from 'bip32';
 import * as ecc from 'tiny-secp256k1';
 import { MultisigPubkeysOrder } from '@trezor/protobuf/lib/messages';
 import { RefTransaction } from '@trezor/connect/lib/types/api/bitcoin';
+import { PartialSignature } from './interface';
 
 // Initialize bip32 with the secp256k1
 const bip32 = BIP32Factory(ecc);
@@ -238,8 +239,6 @@ extractTrezorTxDataFromPsbt(
     }
 
     const address_n = this.parseDerivationPath(input.bip32Derivation[0].path);
-
-    // const node = this.xpubToTrezorNode(input.bip32Derivation[0].xpub);
     
     const pubkeys = input.bip32Derivation?.map((d, index) => {
       const fullPath = this.parseDerivationPath(d.path);
@@ -257,7 +256,7 @@ extractTrezorTxDataFromPsbt(
       m: descriptorInfo.m,
       pubkeys: pubkeys,
       signatures: [],
-      pubkeys_order: MultisigPubkeysOrder.LEXICOGRAPHIC
+      pubkeys_order: MultisigPubkeysOrder.LEXICOGRAPHIC // sortedmulti
     };
     
     // Create the input structure for Trezor
@@ -371,9 +370,9 @@ private parseWalletDescriptor(descriptor: string): {
     console.error('Error parsing wallet descriptor:', e);
     return null;
   }
-}
+  }
 
-  async signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer): Promise<string> {
+  async signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer) {
 
     const psbtObj = Psbt.fromBase64(psbt);
 
@@ -383,9 +382,24 @@ private parseWalletDescriptor(descriptor: string): {
 
     const signResult = await TrezorConnect.signTransaction(trezorTxData);
 
-    console.log('signResult', signResult);    
+    if (!signResult.success) {
+      throw new Error(signResult.payload.error);
+    }
 
-    return '';
+    const signatures = signResult.payload.signatures;
+    const device = signResult.device;
+
+    console.log('sucesfullt signed with device', device);
+
+    console.log('signResult', signResult);
+
+    const partialSignatures: PartialSignature[] = signatures.map((signature, index) => ({
+      signature: signature,
+      pubkey: '',
+      // tapleafHash: null,
+    }));
+
+    return partialSignatures;
   }
 }
 

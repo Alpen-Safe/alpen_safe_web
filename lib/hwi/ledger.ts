@@ -7,6 +7,7 @@ import * as ecc from 'tiny-secp256k1';
 import { BIP32Factory } from 'bip32';
 import { WalletType, NetworkType, AddressFormat } from '../types';
 import { HardwareWalletOptions, HardwareWalletPolicy, HardwareWalletInterface } from './interface';
+import { PartialSignature } from './interface';
 
 // Initialize Bitcoin libraries
 bitcoin.initEccLib(ecc);
@@ -114,7 +115,7 @@ class LedgerWallet implements HardwareWalletInterface {
     return { policyId, policyHmac };
   }
 
-  async signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer): Promise<string> {
+  async signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer) {
     if (!this.app) {
       throw new Error('Ledger not connected');
     }
@@ -135,7 +136,16 @@ class LedgerWallet implements HardwareWalletInterface {
 
     console.log('result', result);
 
-    return '';
+    const partialSignatures: PartialSignature[] = result.map((signature, index) => {
+      const [number, sig] = signature;
+      return {
+        signature: sig.signature.toString('hex'),
+        pubkey: sig.pubkey.toString('hex'),
+        tapleafHash: sig.tapleafHash?.toString('hex'),
+      };
+    });
+
+    return partialSignatures;
   }
 }
 

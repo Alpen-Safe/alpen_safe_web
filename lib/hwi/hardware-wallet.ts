@@ -64,7 +64,7 @@ export async function signPsbt({
   policy: HardwareWalletPolicy;
   psbt: string;
   policyHmac?: Buffer;
-}): Promise<string> {
+}) {
   const wallet = createHardwareWallet(walletType, options);
 
   try {

@@ -47,6 +47,8 @@ export default function SignPsbtPage() {
         policyHmac,
       });
 
+      console.log('result', result);
+
       // Placeholder for actual signing functionality
       // This will be implemented later by the user
       setResult(`Ready to sign PSBT with ${walletType} on ${network}`);
@@ -122,31 +124,31 @@ export default function SignPsbtPage() {
       // Different mock data based on wallet type
       let mockData;
       
+      const psbt = 'cHNidP8BAH0CAAAAASfzFoif+w4WGHwiX1/9iqoWiEdSXz9FG6VjXDYsCwShAAAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuALgQEAAAAAACIAIFwiGWp3QMUpOCXNVBM+RaEVRD1Ct8+CGUsuR0fB3xImAAAAAAABAOoCAAAAAAEB2+TT04KXhjY76bgVuhXWkMEB6v08IDx3cu7KtuBEJW8BAAAAAP3///8CoIYBAAAAAAAiACDzMXIZgICTgJxDlw+1GSdp8zHUpqLwcvHgg1yYaq2s1Cdi5AUAAAAAFgAUUNjYUdFUVfZH8AYsuEEZGeSG2f8CRzBEAiAmtCv8GkLSFnql2v+s9s4ViVn2LYGBWX1F3194oUnxGAIgSPAbpcKyr40+yX9M7NAeybjf0k+hPfJyKNQeiysCJwIBIQN7UTzZoJxJpmQFmBHOYmvM1yMsIKV5wKPyv5iAY5YF8OHVAwABASughgEAAAAAACIAIPMxchmAgJOAnEOXD7UZJ2nzMdSmovBy8eCDXJhqrazUAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchA1KkO8/UeD7T9TkLAU2Krr7E0o+/ysIn0dZs39P8m052IQP1k7UDRQ1pysLBJOUJhhecPofQXMDO73+tdMQjcpTa+VOuIgYCcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbccQo+HEzAAAIABAACAAAAAgAIAAIAAAAAAAAAAACIGA1KkO8/UeD7T9TkLAU2Krr7E0o+/ysIn0dZs39P8m052HAAAAAAwAACAAQAAgAAAAIACAACAAAAAAAAAAAAiBgP1k7UDRQ1pysLBJOUJhhecPofQXMDO73+tdMQjcpTa+QwAAAAAAAAAAAAAAAAAAAA=';
+      const walletName = 'Ledger + Trezor';
+      const pubkeys = [
+        `[00000000/48'/1'/0'/2']tpubDFhK9hNSjDLAXAzrhYKZy51tzPvxjTuGZKFHWw24KWLdB6Htd7kNnxmc59j6kgdSExyRtME336tAvZLVyzeWPGMjLvkF2S7xDE4CTALkN46`,
+        `[00000000/48'/1'/0'/2']tpubDEgcGKjS9wYUGyvN6ZXX1xy2TtySq5bBH1Uy64cUFw7Y9rdkeFkXYZ8KJcWqVkPU2Xx6Xs8vAp8bzkmpiSJaC3QX43bdY2cT3cHMm3jifhV`,
+        `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
+      ];
+
       if (walletType === 'trezor') {
         mockData = {
-          walletName: 'Trezor Test',
-          descriptor: `wsh(sortedmulti(2,[00000000/48'/1'/0'/2']tpubDFhK9hNSjDLAXAzrhYKZy51tzPvxjTuGZKFHWw24KWLdB6Htd7kNnxmc59j6kgdSExyRtME336tAvZLVyzeWPGMjLvkF2S7xDE4CTALkN46/<0;1>/*,[428f8713/48'/1'/0'/2']tpubDEgcGKjS9wYUGyvN6ZXX1xy2TtySq5bBH1Uy64cUFw7Y9rdkeFkXYZ8KJcWqVkPU2Xx6Xs8vAp8bzkmpiSJaC3QX43bdY2cT3cHMm3jifhV/<0;1>/*,[m/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as/<0;1>/*))`,
-          pubKeys: [
-            `[00000000/48'/1'/0'/2']tpubDFhK9hNSjDLAXAzrhYKZy51tzPvxjTuGZKFHWw24KWLdB6Htd7kNnxmc59j6kgdSExyRtME336tAvZLVyzeWPGMjLvkF2S7xDE4CTALkN46`,
-            `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
-            `[m/48'/1'/0'/2']tpubDEgcGKjS9wYUGyvN6ZXX1xy2TtySq5bBH1Uy64cUFw7Y9rdkeFkXYZ8KJcWqVkPU2Xx6Xs8vAp8bzkmpiSJaC3QX43bdY2cT3cHMm3jifhV`,
-          ],
-          psbt: 'cHNidP8BAH0CAAAAASfzFoif+w4WGHwiX1/9iqoWiEdSXz9FG6VjXDYsCwShAAAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuALgQEAAAAAACIAIFwiGWp3QMUpOCXNVBM+RaEVRD1Ct8+CGUsuR0fB3xImAAAAAAABAOoCAAAAAAEB2+TT04KXhjY76bgVuhXWkMEB6v08IDx3cu7KtuBEJW8BAAAAAP3///8CoIYBAAAAAAAiACDzMXIZgICTgJxDlw+1GSdp8zHUpqLwcvHgg1yYaq2s1Cdi5AUAAAAAFgAUUNjYUdFUVfZH8AYsuEEZGeSG2f8CRzBEAiAmtCv8GkLSFnql2v+s9s4ViVn2LYGBWX1F3194oUnxGAIgSPAbpcKyr40+yX9M7NAeybjf0k+hPfJyKNQeiysCJwIBIQN7UTzZoJxJpmQFmBHOYmvM1yMsIKV5wKPyv5iAY5YF8OHVAwABASughgEAAAAAACIAIPMxchmAgJOAnEOXD7UZJ2nzMdSmovBy8eCDXJhqrazUAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchA1KkO8/UeD7T9TkLAU2Krr7E0o+/ysIn0dZs39P8m052IQP1k7UDRQ1pysLBJOUJhhecPofQXMDO73+tdMQjcpTa+VOuIgYCcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbccQo+HEzAAAIABAACAAAAAgAIAAIAAAAAAAAAAACIGA1KkO8/UeD7T9TkLAU2Krr7E0o+/ysIn0dZs39P8m052HAAAAAAwAACAAQAAgAAAAIACAACAAAAAAAAAAAAiBgP1k7UDRQ1pysLBJOUJhhecPofQXMDO73+tdMQjcpTa+QwAAAAAAAAAAAAAAAAAAAA=',
+          walletName: walletName,
+          descriptor: `wsh(sortedmulti(2,[00000000/48'/1'/0'/2']tpubDFhK9hNSjDLAXAzrhYKZy51tzPvxjTuGZKFHWw24KWLdB6Htd7kNnxmc59j6kgdSExyRtME336tAvZLVyzeWPGMjLvkF2S7xDE4CTALkN46/<0;1>/*,[00000000/48'/1'/0'/2']tpubDEgcGKjS9wYUGyvN6ZXX1xy2TtySq5bBH1Uy64cUFw7Y9rdkeFkXYZ8KJcWqVkPU2Xx6Xs8vAp8bzkmpiSJaC3QX43bdY2cT3cHMm3jifhV/<0;1>/*,[m/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as/<0;1>/*))`,
+          pubKeys: pubkeys,
+          psbt: psbt,
           policyHmac: '',
         };
         setResult(`Trezor transaction loaded successfully`);
       } else {
         // Default Ledger mock data
         mockData = {
-          walletName: 'Ledger Test',
+          walletName: walletName,
           descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
-          pubKeys: [
-            `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`,
-            `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
-            `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`,
-          ],
-          psbt: 'cHNidP8BAKYCAAAAAgKGbmHCtZXefcne0zpzSoEzTVvG2EEaxyVXvDfx+xBsAAAAAAD/////NA2Ukz1dsp643hKsuW2n+xoPN/bhIHBC3WaZfwB4Gx4BAAAAAP////8C6AMAAAAAAAAWABTPi8B/jn4WGq5yYb6yNz0u3bW+4JckAAAAAAAAIgAgIn6pLnEsWWwl5OFn3Pi/4HscbRm6Fry+23mJuEgckgMAAAAAAAEBK+gDAAAAAAAAIgAgouy7jTaNu/G1KBirJltbDUVKGW1d92ywBGeLHjoLfAUBBWlSIQJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtyEDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkhA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBU64iBgJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtxxCj4cTMAAAgAEAAIAAAACAAgAAgAAAAAAAAAAAIgYDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkcQo+HEzAAAIABAACAAQAAgAIAAIAAAAAAAAAAACIGA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBCAAAAAAAAAAAAAEBKxAnAAAAAAAAIgAgouy7jTaNu/G1KBirJltbDUVKGW1d92ywBGeLHjoLfAUBBWlSIQJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtyEDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkhA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBU64iBgJxMbrCb4F6dXc5D58r8NuwStWY6fFfjobnsbDmwI8JtxxCj4cTMAAAgAEAAIAAAACAAgAAgAAAAAAAAAAAIgYDBHjpCoIETzXe7JGSguU7Ly+241BRPRazpjRVIdIBVUkcQo+HEzAAAIABAACAAQAAgAIAAIAAAAAAAAAAACIGA7hcK2lPaQtMJCDeseH+L1YpD06Rv/VoIZe9zcYZzQSBCAAAAAAAAAAAAAAA',
-          policyHmac: 'a3e555d2dbe76d3c52ee744cbdbd82f44680d6221c0f60171a0eb0ee4a9820c1',
+          pubKeys: pubkeys,
+          psbt: psbt,
+          policyHmac: '628c43d2a58a7e72d6026ac134fb19d9be7ad663b2725e12d4f251c09eb037b2',
         };
         setResult(`Ledger transaction loaded successfully`);
       }
