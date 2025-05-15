@@ -139,6 +139,7 @@ class LedgerWallet implements HardwareWalletInterface {
     const partialSignatures: PartialSignature[] = result.map((signature, index) => {
       const [number, sig] = signature;
       return {
+        inputIndex: number,
         signature: sig.signature.toString('hex'),
         pubkey: sig.pubkey.toString('hex'),
         tapleafHash: sig.tapleafHash?.toString('hex'),

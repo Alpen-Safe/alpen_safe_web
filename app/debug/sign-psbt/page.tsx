@@ -15,7 +15,7 @@ export default function SignPsbtPage() {
   const [result, setResult] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [transactionId, setTransactionId] = useState<string>('');
+  const [transactionId, setTransactionId] = useState<string>('custom');
   const [policyHmacHex, setPolicyHmacHex] = useState<string>('');
 
   const handleSignPsbt = async () => {
@@ -121,7 +121,24 @@ export default function SignPsbtPage() {
     setError(null);
 
     try {
-      // Different mock data based on wallet type
+      // If custom is selected, clear the fields and let user input
+      if (transactionId === 'custom') {
+        setWalletName('Asd');
+        setWalletDescriptor('wsh(sortedmulti(2,@0/**,@1/**,@2/**))');
+        setPublicKeys(
+          [
+            `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`, 
+            `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`, 
+            `[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu`,
+          ]);
+        setPsbtBase64('cHNidP8BAH0CAAAAAVCuWXpSk++T39zSYg10OHdMYGGnqBCFs6qtwPLqdn5XAQAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuAjBgAAAAAAACIAICJ+qS5xLFlsJeThZ9z4v+B7HG0Zuha8vtt5ibhIHJIDAAAAAAABAP0VAQIAAAAAAQE+fLI89JyV9CsiWqFFesMXsCkI1a63gwITy9IKGSclgAEAAAAA/f///wMK8OUFAAAAABYAFFv9m8QmcNrylW+9c416iJcvcMmjuAsAAAAAAAAiACCi7LuNNo278bUoGKsmW1sNRUoZbV33bLAEZ4seOgt8BdAHAAAAAAAAIgAgWXEuzRiwSQRHyKHVGlikgG7JjJebCtnrOe67k+1iiigCRzBEAiBy9ezvddnmIpwjwlgCEfKyvMwtZM8jxSjcc9au5Dca0wIgGtgcAbod4y/N95uvHAnikR3354hhZm6Mmdfy28ZHLXgBIQJesOhOmR+f9uj3wGPo795U67x6aAFiClXyNuJDw6Swxoy5AwABASu4CwAAAAAAACIAIKLsu402jbvxtSgYqyZbWw1FShltXfdssARnix46C3wFAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchAwR46QqCBE813uyRkoLlOy8vtuNQUT0Ws6Y0VSHSAVVJIQO4XCtpT2kLTCQg3rHh/i9WKQ9Okb/1aCGXvc3GGc0EgVOuIgYCcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbccQo+HEzAAAIABAACAAAAAgAIAAIAAAAAAAAAAACIGAwR46QqCBE813uyRkoLlOy8vtuNQUT0Ws6Y0VSHSAVVJHEKPhxMwAACAAQAAgAEAAIACAACAAAAAAAAAAAAiBgO4XCtpT2kLTCQg3rHh/i9WKQ9Okb/1aCGXvc3GGc0EgQwAAAAAAAAAAAAAAAAAAAA=');
+        setPolicyHmacHex('f6023f092226c05b98029f713f8609dc1c1c623f40f9924206decc4f752e6f7f');
+        setResult('Fields cleared. Ready for custom input.');
+        setLoading(false);
+        return;
+      }
+
+      // Different mock data based on wallet type and transaction ID
       let mockData;
       
       const psbt = 'cHNidP8BAH0CAAAAASfzFoif+w4WGHwiX1/9iqoWiEdSXz9FG6VjXDYsCwShAAAAAAD/////AugDAAAAAAAAFgAUz4vAf45+FhqucmG+sjc9Lt21vuALgQEAAAAAACIAIFwiGWp3QMUpOCXNVBM+RaEVRD1Ct8+CGUsuR0fB3xImAAAAAAABAOoCAAAAAAEB2+TT04KXhjY76bgVuhXWkMEB6v08IDx3cu7KtuBEJW8BAAAAAP3///8CoIYBAAAAAAAiACDzMXIZgICTgJxDlw+1GSdp8zHUpqLwcvHgg1yYaq2s1Cdi5AUAAAAAFgAUUNjYUdFUVfZH8AYsuEEZGeSG2f8CRzBEAiAmtCv8GkLSFnql2v+s9s4ViVn2LYGBWX1F3194oUnxGAIgSPAbpcKyr40+yX9M7NAeybjf0k+hPfJyKNQeiysCJwIBIQN7UTzZoJxJpmQFmBHOYmvM1yMsIKV5wKPyv5iAY5YF8OHVAwABASughgEAAAAAACIAIPMxchmAgJOAnEOXD7UZJ2nzMdSmovBy8eCDXJhqrazUAQVpUiECcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbchA1KkO8/UeD7T9TkLAU2Krr7E0o+/ysIn0dZs39P8m052IQP1k7UDRQ1pysLBJOUJhhecPofQXMDO73+tdMQjcpTa+VOuIgYCcTG6wm+BenV3OQ+fK/DbsErVmOnxX46G57Gw5sCPCbccQo+HEzAAAIABAACAAAAAgAIAAIAAAAAAAAAAACIGA1KkO8/UeD7T9TkLAU2Krr7E0o+/ysIn0dZs39P8m052HAAAAAAwAACAAQAAgAAAAIACAACAAAAAAAAAAAAiBgP1k7UDRQ1pysLBJOUJhhecPofQXMDO73+tdMQjcpTa+QwAAAAAAAAAAAAAAAAAAAA=';
@@ -132,32 +149,36 @@ export default function SignPsbtPage() {
         `[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as`,
       ];
 
-      if (walletType === 'trezor') {
-        mockData = {
-          walletName: walletName,
-          descriptor: `wsh(sortedmulti(2,[00000000/48'/1'/0'/2']tpubDFhK9hNSjDLAXAzrhYKZy51tzPvxjTuGZKFHWw24KWLdB6Htd7kNnxmc59j6kgdSExyRtME336tAvZLVyzeWPGMjLvkF2S7xDE4CTALkN46/<0;1>/*,[00000000/48'/1'/0'/2']tpubDEgcGKjS9wYUGyvN6ZXX1xy2TtySq5bBH1Uy64cUFw7Y9rdkeFkXYZ8KJcWqVkPU2Xx6Xs8vAp8bzkmpiSJaC3QX43bdY2cT3cHMm3jifhV/<0;1>/*,[m/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as/<0;1>/*))`,
-          pubKeys: pubkeys,
-          psbt: psbt,
-          policyHmac: '',
-        };
-        setResult(`Trezor transaction loaded successfully`);
+      if (transactionId === 'ledger-trezor') {
+        if (walletType === 'trezor') {
+          mockData = {
+            walletName: walletName,
+            descriptor: `wsh(sortedmulti(2,[00000000/48'/1'/0'/2']tpubDFhK9hNSjDLAXAzrhYKZy51tzPvxjTuGZKFHWw24KWLdB6Htd7kNnxmc59j6kgdSExyRtME336tAvZLVyzeWPGMjLvkF2S7xDE4CTALkN46/<0;1>/*,[00000000/48'/1'/0'/2']tpubDEgcGKjS9wYUGyvN6ZXX1xy2TtySq5bBH1Uy64cUFw7Y9rdkeFkXYZ8KJcWqVkPU2Xx6Xs8vAp8bzkmpiSJaC3QX43bdY2cT3cHMm3jifhV/<0;1>/*,[m/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as/<0;1>/*))`,
+            pubKeys: pubkeys,
+            psbt: psbt,
+            policyHmac: '',
+          };
+          setResult(`Trezor transaction loaded successfully`);
+        } else {
+          // Default Ledger mock data
+          mockData = {
+            walletName: walletName,
+            descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
+            pubKeys: pubkeys,
+            psbt: psbt,
+            policyHmac: '628c43d2a58a7e72d6026ac134fb19d9be7ad663b2725e12d4f251c09eb037b2',
+          };
+          setResult(`Ledger transaction loaded successfully`);
+        }
+        
+        setPolicyHmacHex(mockData.policyHmac);
+        setWalletName(mockData.walletName);
+        setWalletDescriptor(mockData.descriptor);
+        setPublicKeys(mockData.pubKeys);
+        setPsbtBase64(mockData.psbt);
       } else {
-        // Default Ledger mock data
-        mockData = {
-          walletName: walletName,
-          descriptor: `wsh(sortedmulti(2,@0/**,@1/**,@2/**))`,
-          pubKeys: pubkeys,
-          psbt: psbt,
-          policyHmac: '628c43d2a58a7e72d6026ac134fb19d9be7ad663b2725e12d4f251c09eb037b2',
-        };
-        setResult(`Ledger transaction loaded successfully`);
+        setError(`Unknown transaction ID: ${transactionId}`);
       }
-
-      setPolicyHmacHex(mockData.policyHmac);
-      setWalletName(mockData.walletName);
-      setWalletDescriptor(mockData.descriptor);
-      setPublicKeys(mockData.pubKeys);
-      setPsbtBase64(mockData.psbt);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err);
       setError(`Error loading transaction: ${errorMessage}`);
@@ -174,13 +195,15 @@ export default function SignPsbtPage() {
         <div>
           <label className="block text-sm font-medium mb-1">Transaction ID</label>
           <div className="flex gap-2">
-            <input
-              type="text"
-              className="p-2 border border-input rounded flex-grow bg-background text-foreground font-mono"
+            <select
+              className="p-2 border border-input rounded flex-grow bg-background text-foreground"
               value={transactionId}
               onChange={e => setTransactionId(e.target.value)}
-              placeholder="Enter transaction ID (e.g. tx123, tx456)"
-            />
+            >
+              <option value="custom">Custom (New Transaction)</option>
+              <option value="ledger-trezor">Ledger + Trezor</option>
+              {/* Add more transaction templates as needed */}
+            </select>
             <button
               className="bg-secondary text-secondary-foreground hover:bg-secondary/90 py-2 px-4 rounded"
               onClick={handleLoadTransaction}

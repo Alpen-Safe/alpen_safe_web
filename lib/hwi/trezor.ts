@@ -31,7 +31,7 @@ interface TrezorInput {
   address_n: number[];
   prev_index: number;
   prev_hash: string;
-  amount: string;
+  amount: number;
   script_type: "SPENDADDRESS" | "SPENDMULTISIG" | "SPENDWITNESS" | "SPENDP2SHWITNESS" | "SPENDTAPROOT";
   multisig: TrezorMultisig;
 }
@@ -264,7 +264,7 @@ extractTrezorTxDataFromPsbt(
       address_n,
       prev_index: inputData.index,
       prev_hash: Buffer.from(inputData.hash).reverse().toString('hex'), // Trezor expects reversed hash
-      amount: input.witnessUtxo ? input.witnessUtxo.value.toString() : '0',
+      amount: input.witnessUtxo ? input.witnessUtxo.value : 0,
       script_type,
       multisig
     };
@@ -394,6 +394,7 @@ private parseWalletDescriptor(descriptor: string): {
     console.log('signResult', signResult);
 
     const partialSignatures: PartialSignature[] = signatures.map((signature, index) => ({
+      inputIndex: index,
       signature: signature,
       pubkey: '',
       // tapleafHash: null,

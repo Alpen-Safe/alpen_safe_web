@@ -12,6 +12,7 @@ export interface HardwareWalletPolicy {
 }
 
 export interface PartialSignature {
+  inputIndex: number;
   signature: string;
   pubkey: string;
   tapleafHash?: string;
