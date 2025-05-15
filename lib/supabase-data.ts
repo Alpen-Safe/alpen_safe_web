@@ -144,11 +144,8 @@ class SupabaseData {
   async getUnsignedPsbt(transactionId: string) {
     const { data, error } = await this.supabase
       .from('unsigned_transactions')
-      .select('id, psbts ( created_at, psbt_base64, public_key_id )')
+      .select('id, psbt_base64')
       .eq('id', transactionId)
-      .is('psbts.public_key_id', null)
-      // .order('created_at', { ascending: false })
-      // .limit(1)
       .single();
 
     if (error) {
@@ -156,11 +153,7 @@ class SupabaseData {
       throw error;
     }
 
-    let lastPsbt = data.psbts.sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    )[0];
-
-    return lastPsbt;
+    return data;
   }
 
   async getUnsignedTransactionDetails(transactionId: string) {
@@ -184,7 +177,7 @@ class SupabaseData {
     const { data, error } = await this.supabase
       .from('unsigned_transactions')
       .select(
-        'signatures_count, psbts( public_keys ( id, device, label ), created_at ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )'
+        'signatures_count, multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )'
       )
       .eq('id', transactionId)
       .single();

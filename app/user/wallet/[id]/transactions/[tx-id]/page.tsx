@@ -190,20 +190,11 @@ export default function TransactionConfirmationPage() {
   const fetchTransactionSigners = async (transactionId: string) => {
     const txData = await supabaseData.getTransactionSigners(transactionId);
 
-    const completedSigners = txData.psbts.map(psbt => ({
-      signer: psbt.public_keys?.label || psbt.public_keys?.device || '',
-      state: 'ready' as const,
-      timestamp: psbt.created_at,
-      public_key_id: psbt.public_keys?.id,
-    }));
 
     const signerCards = txData.multi_sig_wallets.user_signers.map(signer => ({
       signer: signer.public_keys.label || signer.public_keys.device,
-      state: completedSigners.find(s => s.public_key_id === signer.public_keys.id)
-        ? ('signed' as const)
-        : ('ready' as const),
-      timestamp:
-        completedSigners.find(s => s.public_key_id === signer.public_keys.id)?.timestamp || '',
+      state: 'ready' as const,
+      timestamp: '',
     }));
 
     setSignerCards(signerCards);
