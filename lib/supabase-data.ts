@@ -30,9 +30,9 @@ class SupabaseData {
   async getLedgerPolicy(walletId: string, masterFingerprint: string) {
     const { data, error } = await this.supabase
       .from('ledger_policies')
-      .select('*, public_keys ( master_fingerprint )')
+      .select('*')
       .eq('wallet_id', walletId)
-      .eq('public_keys.master_fingerprint', masterFingerprint);
+      .eq('master_fingerprint', masterFingerprint);
 
     if (error) {
       console.error('Error fetching ledger policy:', error);
