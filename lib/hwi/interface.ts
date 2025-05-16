@@ -18,6 +18,11 @@ export interface PartialSignature {
   tapleafHash?: string;
 }
 
+export interface SignatureResult {
+  masterFingerprint: string;
+  signatures: PartialSignature[];
+}
+
 // Abstract hardware wallet interface
 export interface HardwareWalletInterface {
   connect(): Promise<boolean>;
@@ -32,7 +37,7 @@ export interface HardwareWalletInterface {
    * @param policyHmac The policy hmac of the wallet to sign the PSBT.
    * @returns An array of signatures.
    */
-  signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer): Promise<PartialSignature[]>;
+  signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer): Promise<SignatureResult>;
 
   /**
    * Register a wallet on the hardware wallet.

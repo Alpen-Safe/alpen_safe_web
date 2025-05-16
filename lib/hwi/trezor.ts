@@ -400,7 +400,10 @@ private parseWalletDescriptor(descriptor: string): {
       // tapleafHash: null,
     }));
 
-    return partialSignatures;
+    return {
+      masterFingerprint: device?.path || '',
+      signatures: partialSignatures,
+    };
   }
 }
 

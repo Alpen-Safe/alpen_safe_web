@@ -146,7 +146,12 @@ class LedgerWallet implements HardwareWalletInterface {
       };
     });
 
-    return partialSignatures;
+    const fpr = await this.app.getMasterFingerprint();
+
+    return {
+      masterFingerprint: fpr,
+      signatures: partialSignatures,
+    };
   }
 }
 
