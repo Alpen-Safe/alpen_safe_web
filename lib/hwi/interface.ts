@@ -46,4 +46,10 @@ export interface HardwareWalletInterface {
    * @returns A tuple containing the policy id and the policy hmac.
    */
   registerWallet(policy: HardwareWalletPolicy): Promise<{ policyId: Buffer; policyHmac: Buffer }>;
+
+  /**
+   * Get the fingerprint of the wallet.
+   * @returns The fingerprint of the wallet.
+   */
+  getWalletFingerprint(): Promise<string>;
 }

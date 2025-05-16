@@ -32,6 +32,9 @@ import SupabaseData from '@/lib/supabase-data';
 import BackendApi from '@/lib/api/backend';
 import { NEXT_PUBLIC_BACKEND_URL, HARDWARE_WALLETS } from '@/lib/conf';
 import { satsToCurrency } from '@/lib/utils';
+import { WalletType } from '@/lib/types';
+import { getWalletFingerprint, registerWallet } from '@/lib/hwi/hardware-wallet';
+import { NEXT_PUBLIC_NETWORK } from '@/lib/conf';
 
 // Types
 interface WalletData {
@@ -65,6 +68,7 @@ interface TransactionData {
     timestamp?: string;
   }>;
   createdAt: string;
+  psbt: string;
 }
 
 interface SignerCard {
@@ -74,29 +78,6 @@ interface SignerCard {
 }
 
 type ConnectionState = 'disconnected' | 'connecting' | 'verifying' | 'connected' | 'error';
-
-// Mock data
-
-const mockTransactionData: TransactionData = {
-  id: 'tx-1',
-  walletId: 'wallet-1',
-  status: 'pending',
-  amount: 0.1,
-  fee: 0.0001,
-  recipients: [
-    {
-      address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
-      amount: 0.1,
-      label: 'Office Rent',
-    },
-  ],
-  signatures: [
-    { signer: 'You', status: 'pending' },
-    { signer: 'John Doe', status: 'pending' },
-    { signer: 'Alice Smith', status: 'pending' },
-  ],
-  createdAt: '2024-03-22T10:00:00Z',
-};
 
 export default function TransactionConfirmationPage() {
   const router = useRouter();
@@ -112,7 +93,7 @@ export default function TransactionConfirmationPage() {
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [transaction, setTransaction] = useState<TransactionData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [selectedDeviceType, setSelectedDeviceType] = useState<string>('');
+  const [selectedDeviceType, setSelectedDeviceType] = useState<WalletType | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>('disconnected');
   const [selectedSigner, setSelectedSigner] = useState<string>('');
   const [signingProgress, setSigningProgress] = useState<number>(0);
@@ -181,6 +162,7 @@ export default function TransactionConfirmationPage() {
       fee: satsToCurrency(transactionData.fee_base_currency_amount, 'BTC'),
       recipients: recipients,
       signatures: signers,
+      psbt: transactionData.psbt_base64,
       createdAt: transactionData.created_at,
     };
 
@@ -190,7 +172,7 @@ export default function TransactionConfirmationPage() {
   const fetchTransactionSigners = async (transactionId: string) => {
     const txData = await supabaseData.getTransactionSigners(transactionId);
 
-
+    // TODO fetch who signed the transaction
     const signerCards = txData.multi_sig_wallets.user_signers.map(signer => ({
       signer: signer.public_keys.label || signer.public_keys.device,
       state: 'ready' as const,
@@ -235,7 +217,7 @@ export default function TransactionConfirmationPage() {
 
     // Reset all state variables
     setConnectionState('disconnected');
-    setSelectedDeviceType('');
+    setSelectedDeviceType(null);
     setSelectedSigner('');
     setIsConfirmed(false);
   };
@@ -250,13 +232,13 @@ export default function TransactionConfirmationPage() {
       prev.map(card => (card.signer === signer ? { ...card, state: 'signing' as const } : card))
     );
     setConnectionState('disconnected');
-    setSelectedDeviceType('');
+    setSelectedDeviceType(null);
     setIsModalOpen(true);
   };
 
   // Simulate device connection
   const connectDevice = async (): Promise<void> => {
-    if (!selectedDeviceType) {
+    if (!selectedDeviceType || !transaction?.psbt) {
       return;
     }
 
@@ -264,11 +246,55 @@ export default function TransactionConfirmationPage() {
 
     // TODO: Sign the PSBT with the device
 
-    const psbtToSign = await supabaseData.getUnsignedPsbt(transactionId);
+    const { psbt } = transaction;
 
-    console.log('PSBT to sign:', psbtToSign);
+    console.log('PSBT to sign:', psbt);
 
     console.log('Connecting to device:', selectedDeviceType);
+
+    const fingerprint = await getWalletFingerprint(selectedDeviceType, {});
+
+    console.log('Fingerprint:', fingerprint);
+
+    const policy = await supabaseData.getHarwareWalletPolicy(walletId);
+
+    console.log('Policy:', policy);
+
+    if (selectedDeviceType === 'ledger') {
+      const ledgerPolicy = await supabaseData.getLedgerPolicy(walletId, fingerprint);
+
+      if (!ledgerPolicy || ledgerPolicy.length === 0) {
+        console.log('ledger policy not found for device', fingerprint);
+
+        const { policyId, policyHmac } = await registerWallet({
+          walletType: selectedDeviceType,
+          policy: policy,
+          options: {
+            network: NEXT_PUBLIC_NETWORK,
+          },
+        });
+
+        const policyString = policyId.toString('hex');
+        const policyHmacString = policyHmac.toString('hex');
+
+        const reg = {
+          policyId: policyString,
+          masterFingerprint: fingerprint,
+          policyHmac: policyHmacString,
+        }
+
+        console.log('Register result:', reg);
+
+        // TODO: send reg to backend
+
+
+        return;
+      }
+
+      console.log('Ledger policy:', ledgerPolicy);
+    }
+
+    console.log('Fingerprint:', fingerprint);
 
     // Simulate connection process
     setTimeout(() => {
@@ -590,8 +616,8 @@ export default function TransactionConfirmationPage() {
             <div className="space-y-2">
               <Label htmlFor="device-type">Select Hardware Wallet</Label>
               <Select
-                value={selectedDeviceType}
-                onValueChange={setSelectedDeviceType}
+                value={selectedDeviceType || undefined}
+                onValueChange={(value: string) => setSelectedDeviceType(value as WalletType)}
                 disabled={
                   connectionState === 'connecting' ||
                   connectionState === 'verifying' ||

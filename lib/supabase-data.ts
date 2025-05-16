@@ -1,5 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Database } from '../database.types';
+import { HardwareWalletPolicy } from '@/lib/hwi/interface';
 
 class SupabaseData {
   private supabase: SupabaseClient<Database>;
@@ -11,7 +12,7 @@ class SupabaseData {
     const { data, error } = await this.supabase
       .from('multi_sig_wallets')
       .select(
-        'name, wallet_descriptor, m, n, user_signers( public_keys ( xpub, device, label )), server_signers_limited ( xpub ), addresses ( address, change, address_index )'
+        'name, wallet_descriptor, m, n, user_signers( public_keys ( xpub, device, label, account_node_derivation_path, master_fingerprint )), server_signers_limited ( xpub ), addresses ( address, change, address_index )'
       )
       .eq('id', walletId)
       .eq('addresses.change', false)
@@ -24,6 +25,49 @@ class SupabaseData {
     }
 
     return data;
+  }
+
+  async getLedgerPolicy(walletId: string, masterFingerprint: string) {
+    const { data, error } = await this.supabase
+      .from('ledger_policies')
+      .select('*, public_keys ( master_fingerprint )')
+      .eq('wallet_id', walletId)
+      .eq('public_keys.master_fingerprint', masterFingerprint);
+
+    if (error) {
+      console.error('Error fetching ledger policy:', error);
+      throw error;
+    }
+
+    return data;
+  }
+
+  async getHarwareWalletPolicy(walletId: string) : Promise<HardwareWalletPolicy> {
+    const sensitiveWalletInfo = await this.getSensitiveWalletInfo(walletId);
+
+    const { user_signers, server_signers_limited, wallet_descriptor, name } = sensitiveWalletInfo;
+
+    const publicKeys : string[] = [];
+    for (const signer of server_signers_limited) {
+      const { xpub } = signer;
+      // the path is irrelevant for the server signers
+      const publicKey = `[00000000/48'/1'/0'/2']${xpub}`;
+      publicKeys.push(publicKey);
+    }
+
+    for (const signer of user_signers) {
+      const { account_node_derivation_path, master_fingerprint, xpub } = signer.public_keys;
+      const relPath = account_node_derivation_path.replace('m/', '');
+      const path = `${master_fingerprint}/${relPath}`;
+      const publicKey = `[${path}]${xpub}`;
+      publicKeys.push(publicKey);
+    }
+
+    return {
+      walletName: name,
+      descriptor: wallet_descriptor,
+      publicKeys,
+    };
   }
 
   async getWalletInfo(walletId: string) {
@@ -160,7 +204,7 @@ class SupabaseData {
     const { data, error } = await this.supabase
       .from('unsigned_transactions')
       .select(
-        'id, wallet_id, created_at, is_complete, is_signing, is_broadcasted, is_cancelled, signatures_count, fee_base_currency_amount, fee_per_byte, total_spent, unsigned_transaction_outputs ( amount, recipient_addresses ( address, label ) ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )'
+        'id, wallet_id, created_at, is_complete, is_signing, is_broadcasted, is_cancelled, signatures_count, fee_base_currency_amount, fee_per_byte, total_spent, psbt_base64, unsigned_transaction_outputs ( amount, recipient_addresses ( address, label ) ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )'
       )
       .eq('id', transactionId)
       .single();

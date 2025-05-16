@@ -405,6 +405,10 @@ private parseWalletDescriptor(descriptor: string): {
       signatures: partialSignatures,
     };
   }
+
+  async getWalletFingerprint(): Promise<string> {
+    throw new Error('Trezor does not support getting the fingerprint');
+  }
 }
 
 export default TrezorWallet;

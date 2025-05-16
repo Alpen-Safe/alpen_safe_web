@@ -3,6 +3,6 @@ export type NetworkType = 'mainnet' | 'testnet';
 export type AddressFormat = 'bech32';
 
 export interface HardwareWallet {
-  id: string;
+  id: WalletType;
   name: string;
 }

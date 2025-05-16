@@ -39,8 +39,6 @@ class LedgerWallet implements HardwareWalletInterface {
       const version = await this.app.getAppAndVersion();
       console.log('Ledger app version:', version);
 
-      const fpr = await this.app.getMasterFingerprint();
-      console.log('master fingerprint:', fpr);
 
       return true;
     } catch (e) {
@@ -57,6 +55,35 @@ class LedgerWallet implements HardwareWalletInterface {
       this.app = null;
     }
   }
+
+  async getWalletFingerprint(): Promise<string> {
+    if (!this.app) {
+      throw new Error('Ledger not connected');
+    }
+
+    return await this.app.getMasterFingerprint();
+  }
+
+  /**
+   * For some reason the normal descriptor is not working with the Ledger app.
+   * I need to convert it to the Ledger descriptor.
+   * Which is in the form of:
+   * wsh(sortedmulti(2,@0/**,@1/**,@2/**))
+   * @param policy The policy to convert.
+   * @returns The policy with the Ledger descriptor.
+   */
+  async toLedgerDescriptor(policy: HardwareWalletPolicy) {
+    const m = parseInt(policy.descriptor.split('wsh(sortedmulti(')[1].split(',')[0]);
+
+    const descriptor = `wsh(sortedmulti(${m},${policy.publicKeys.map((pk, i) => `@${i}/**`).join(',')}))`;
+
+    const res = {
+      ...policy,
+      descriptor,
+    };
+
+    return res;
+  };
 
   getWalletType(): WalletType {
     return 'ledger';
@@ -100,10 +127,12 @@ class LedgerWallet implements HardwareWalletInterface {
       throw new Error('Ledger not connected');
     }
 
+    const convertedPolicy = await this.toLedgerDescriptor(policy);
+
     const multiSigPolicy = new WalletPolicy(
-      policy.walletName,
-      policy.descriptor,
-      policy.publicKeys
+      convertedPolicy.walletName,
+      convertedPolicy.descriptor,
+      convertedPolicy.publicKeys
     );
 
     console.log('registering multiSigPolicy', multiSigPolicy);

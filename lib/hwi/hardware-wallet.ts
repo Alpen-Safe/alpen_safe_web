@@ -101,3 +101,15 @@ export async function registerWallet({
     await wallet.disconnect();
   }
 }
+
+export async function getWalletFingerprint(walletType: WalletType, options: HardwareWalletOptions) {
+  const wallet = createHardwareWallet(walletType, options);
+
+  try {
+    await wallet.connect();
+    const result = await wallet.getWalletFingerprint();
+    return result;
+  } finally {
+    await wallet.disconnect();
+  }
+}

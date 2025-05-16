@@ -125,6 +125,7 @@ export default function SignPsbtPage() {
       if (transactionId === 'custom') {
         setWalletName('Asd');
         setWalletDescriptor('wsh(sortedmulti(2,@0/**,@1/**,@2/**))');
+        //setWalletDescriptor(`wsh(sortedmulti(2,[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ/**,[428f8713/48'/1'/0'/2']tpubDFRzvugMc1gKy96y5Kt4fRN44aEgHTWEc4wH8Dt7wq5JkKVz4NyMW8Wut2WY2JX6fNYL5TuHBVywZwXBBreA75TE53QnLMHbuSEtAdxX1as/**,[428f8713/48'/1'/1'/2']tpubDEvN39G5h5VauvQpq3wvkzQo3fSvf1kbKvd9Y6JSVrKSsdAEXH7ysV2D1DGwdS6KSB7GeKXSmhFkHru3mugDgSJQ2eay5jnQmHHJfsgvafu/**))`);
         setPublicKeys(
           [
             `[00000000/48'/1'/0'/2']tpubDFhMD9c8J9zf4wZ8tpecdGw9KuLNPgWLe1Rukynq1Yw7QMDBXnbnErK3xbsz8srUoBvDQ9w3ZhMy4yW12MWKrWov39cQ1ubRQbDxnj2MmTQ`, 
