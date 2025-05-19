@@ -33,8 +33,9 @@ import BackendApi from '@/lib/api/backend';
 import { NEXT_PUBLIC_BACKEND_URL, HARDWARE_WALLETS } from '@/lib/conf';
 import { satsToCurrency } from '@/lib/utils';
 import { WalletType } from '@/lib/types';
-import { getWalletFingerprint, registerWallet } from '@/lib/hwi/hardware-wallet';
+import { getWalletFingerprint, registerWallet, signPsbt } from '@/lib/hwi/hardware-wallet';
 import { NEXT_PUBLIC_NETWORK } from '@/lib/conf';
+import { HardwareWalletPolicy } from '@/lib/hwi/interface';
 
 // Types
 interface WalletData {
@@ -79,15 +80,15 @@ interface SignerCard {
 
 type ConnectionState = 'disconnected' | 'connecting' | 'verifying' | 'connected' | 'error';
 
+const supabase = createClient();
+const supabaseData = new SupabaseData(supabase);
+const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
+
 export default function TransactionConfirmationPage() {
   const router = useRouter();
   const params = useParams();
   const walletId = params?.id as string;
   const transactionId = params?.['tx-id'] as string;
-
-  const supabase = createClient();
-  const supabaseData = new SupabaseData(supabase);
-  const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
 
   // States
   const [wallet, setWallet] = useState<WalletData | null>(null);
@@ -128,6 +129,50 @@ export default function TransactionConfirmationPage() {
 
     setWallet(d);
   };
+
+  const registerLedgerDevice = async (fingerprint: string, policy: HardwareWalletPolicy) => {
+    const { policyId, policyHmac } = await registerWallet({
+      walletType: 'ledger',
+      policy: policy,
+      options: {
+        network: NEXT_PUBLIC_NETWORK,
+      },
+    });
+
+    const policyString = policyId.toString('hex');
+    const policyHmacString = policyHmac.toString('hex');
+
+    const reg = {
+      policyId: policyString,
+      masterFingerprint: fingerprint,
+      policyHmac: policyHmacString,
+    }
+
+    console.log('Register result:', reg);
+
+    const res = await backendApi.addLedgerPolicy(walletId, reg);
+
+    return {
+      policyId: policyId,
+      policyHmac: policyHmac,
+    };
+  };
+
+  const getOrRegisterLedgerPolicyHmac = async (fingerprint: string, policy: HardwareWalletPolicy) => {
+    const ledgerPolicy = await supabaseData.getLedgerPolicy(walletId, fingerprint);
+
+    let hmac = null;
+    if (!ledgerPolicy || ledgerPolicy.length === 0) {
+      const { policyHmac } = await registerLedgerDevice(fingerprint, policy);
+      hmac = policyHmac;
+      console.log('registered ledger policy hmac');
+    } else {
+      hmac = Buffer.from(ledgerPolicy[0].policy_hmac_hex, 'hex');
+      console.log('existing ledger policy hmac');
+    }
+
+    return hmac;
+  }
 
   const fetchTransactionData = async (transactionId: string) => {
     const transactionData = await supabaseData.getUnsignedTransactionDetails(transactionId);
@@ -246,65 +291,61 @@ export default function TransactionConfirmationPage() {
 
     // TODO: Sign the PSBT with the device
 
-    const { psbt } = transaction;
+    try {
+      const { psbt } = transaction;
 
-    console.log('PSBT to sign:', psbt);
+      console.log('PSBT to sign:', psbt);
 
-    console.log('Connecting to device:', selectedDeviceType);
+      console.log('Connecting to device:', selectedDeviceType);
 
-    const fingerprint = await getWalletFingerprint(selectedDeviceType, {});
+      const fingerprint = await getWalletFingerprint(selectedDeviceType, {});
 
-    console.log('Fingerprint:', fingerprint);
+      console.log('Fingerprint:', fingerprint);
 
-    const policy = await supabaseData.getHarwareWalletPolicy(walletId);
+      const policy = await supabaseData.getHarwareWalletPolicy(walletId);
 
-    console.log('Policy:', policy);
+      console.log('Policy:', policy);
 
-    if (selectedDeviceType === 'ledger') {
-      const ledgerPolicy = await supabaseData.getLedgerPolicy(walletId, fingerprint);
-
-      if (!ledgerPolicy || ledgerPolicy.length === 0) {
-        console.log('ledger policy not found for device', fingerprint);
-
-        const { policyId, policyHmac } = await registerWallet({
-          walletType: selectedDeviceType,
-          policy: policy,
-          options: {
-            network: NEXT_PUBLIC_NETWORK,
-          },
-        });
-
-        const policyString = policyId.toString('hex');
-        const policyHmacString = policyHmac.toString('hex');
-
-        const reg = {
-          policyId: policyString,
-          masterFingerprint: fingerprint,
-          policyHmac: policyHmacString,
-        }
-
-        console.log('Register result:', reg);
-
-        // TODO: send reg to backend
-
-
-        return;
+      let policyHmac = null;
+      if (selectedDeviceType === 'ledger') {
+        policyHmac = await getOrRegisterLedgerPolicyHmac(fingerprint, policy);
       }
 
-      console.log('Ledger policy:', ledgerPolicy);
+      const options = {
+        network: NEXT_PUBLIC_NETWORK,
+      }
+
+      // Sign the PSBT with the device
+      const signedPsbt = await signPsbt({
+        walletType: selectedDeviceType,
+        policy: policy,
+        psbt: psbt,
+        options: options,
+        policyHmac: policyHmac,
+      });
+
+      console.log('Signed PSBT:', signedPsbt);
+
+      // TODO: send signed PSBT to backend
+
+      console.log('Fingerprint:', fingerprint);
+
+      setConnectionState('connected');
+    } catch (error) {
+      console.error('Error connecting to device:', error);
+      setConnectionState('disconnected');
+      setIsModalOpen(false);
     }
 
-    console.log('Fingerprint:', fingerprint);
+    // // Simulate connection process
+    // setTimeout(() => {
+    //   setConnectionState('verifying');
 
-    // Simulate connection process
-    setTimeout(() => {
-      setConnectionState('verifying');
-
-      // Simulate signature verification
-      setTimeout(() => {
-        setConnectionState('connected');
-      }, 1500);
-    }, 2000);
+    //   // Simulate signature verification
+    //   setTimeout(() => {
+    //     setConnectionState('connected');
+    //   }, 1500);
+    // }, 2000);
   };
 
   // Handle signature confirmation
@@ -676,9 +717,9 @@ export default function TransactionConfirmationPage() {
                     <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                   </div>
                   <div>
-                    <h4 className="font-medium">Transaction Verified</h4>
+                    <h4 className="font-medium">Transaction Signed</h4>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Transaction details verified successfully
+                      Transaction signature verified successfully
                     </p>
                   </div>
                 </div>

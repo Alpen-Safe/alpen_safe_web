@@ -37,7 +37,7 @@ export interface HardwareWalletInterface {
    * @param policyHmac The policy hmac of the wallet to sign the PSBT.
    * @returns An array of signatures.
    */
-  signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer): Promise<SignatureResult>;
+  signPsbt(policy: HardwareWalletPolicy, psbt: string, policyHmac?: Buffer | null): Promise<SignatureResult>;
 
   /**
    * Register a wallet on the hardware wallet.

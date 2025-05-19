@@ -47,6 +47,34 @@ type InitiateTransactionResponse = {
   psbtBase64: string;
 };
 
+type AddLedgerPolicyRequest = {
+  policyId: string;
+  policyHmac: string;
+  masterFingerprint: string;
+};
+
+type AddLedgerPolicyResponse = {
+  success: boolean;
+};
+
+type PartialSignature = {
+  pubkey: string;
+  signature: string;
+  inputIndex: number;
+  tapleafHash?: string;
+};
+
+type SubmitPartialSignatureRequest = {
+  unsignedTransactionId: string;
+  masterFingerprint: string;
+  partialSignatures: PartialSignature[];
+};
+
+type SubmitPartialSignatureResponse = {
+  signaturesCount: number;
+  isComplete: boolean;
+};
+
 class BackendApi extends BaseApi {
   private supabase: SupabaseClient<Database>;
   constructor({ baseUrl }: { baseUrl: string }) {
@@ -90,6 +118,18 @@ class BackendApi extends BaseApi {
   initiateTransaction = (walletId: string, request: InitiateTransactionRequest) =>
     this.post<InitiateTransactionRequest, InitiateTransactionResponse>(
       `/user/wallet/${walletId}/tx/initiate`,
+      request
+    );
+
+  addLedgerPolicy = (walletId: string, request: AddLedgerPolicyRequest) =>
+    this.post<AddLedgerPolicyRequest, AddLedgerPolicyResponse>(
+      `/user/wallet/${walletId}/ledger-policy`,
+      request
+    );
+
+  submitPartialSignature = (walletId: string, request: SubmitPartialSignatureRequest) =>
+    this.post<SubmitPartialSignatureRequest, SubmitPartialSignatureResponse>(
+      `/user/wallet/${walletId}/tx/submit-partial-signatures`,
       request
     );
 }

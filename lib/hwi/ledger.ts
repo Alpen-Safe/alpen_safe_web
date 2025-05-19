@@ -153,10 +153,12 @@ class LedgerWallet implements HardwareWalletInterface {
       throw new Error('Policy hmac is required');
     }
 
+    const convertedPolicy = await this.toLedgerDescriptor(policy);
+
     const multiSigPolicy = new WalletPolicy(
-      policy.walletName,
-      policy.descriptor,
-      policy.publicKeys
+      convertedPolicy.walletName,
+      convertedPolicy.descriptor,
+      convertedPolicy.publicKeys
     );
 
     console.log('using multiSigPolicy', multiSigPolicy);
