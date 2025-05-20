@@ -233,6 +233,21 @@ class SupabaseData {
 
     return data;
   }
+
+  // TODO: This will only work with the new view if we restrict the multi sig wallet to unique master fingerprints
+  // async getTxSignaturesCount(transactionId: string) {
+  //   const { data, error } = await this.supabase
+  //     .from('partial_signatures')
+  //     .select('public_keys ( id, device, label )')
+  //     .eq('unsigned_transaction_id', transactionId);
+
+  //   if (error) {
+  //     console.error('Error fetching transaction signatures count:', error);
+  //     throw error;
+  //   }
+
+  //   return data.length;
+  // }
 }
 
 export default SupabaseData;
