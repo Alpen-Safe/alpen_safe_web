@@ -35,7 +35,7 @@ import { satsToCurrency } from '@/lib/utils';
 import { WalletType } from '@/lib/types';
 import { getWalletFingerprint, registerWallet, signPsbt } from '@/lib/hwi/hardware-wallet';
 import { NEXT_PUBLIC_NETWORK } from '@/lib/conf';
-import { HardwareWalletPolicy } from '@/lib/hwi/interface';
+import { HardwareWalletPolicy, SignatureResult } from '@/lib/hwi/interface';
 
 // Types
 interface WalletData {
@@ -101,14 +101,11 @@ export default function TransactionConfirmationPage() {
   const [signerCards, setSignerCards] = useState<SignerCard[]>([]);
   const [currentUser, setCurrentUser] = useState<string>('You'); // Track who is currently using the computer
   const [isConfirmed, setIsConfirmed] = useState<boolean>(false);
+  const [partialSignature, setPartialSignature] = useState<SignatureResult | null>(null);
 
   // Calculate required signatures
   const requiredSignatures = wallet ? parseInt(wallet.scheme.split(' ')[0]) : 0;
   const hasReachedThreshold = signingProgress >= requiredSignatures;
-
-  // Check if current user has already signed
-  const hasCurrentUserSigned =
-    transaction?.signatures.find(sig => sig.signer === currentUser)?.status === 'signed';
 
   // Check if any other user is currently signing
   const isOtherUserSigning = signerCards.some(card => card.state === 'signing');
@@ -326,64 +323,53 @@ export default function TransactionConfirmationPage() {
 
       console.log('Signed PSBT:', signedPsbt);
 
-      // TODO: send signed PSBT to backend
+      setPartialSignature(signedPsbt);
 
       console.log('Fingerprint:', fingerprint);
 
       setConnectionState('connected');
     } catch (error) {
       console.error('Error connecting to device:', error);
-      setConnectionState('disconnected');
+      setConnectionState('error');
       setIsModalOpen(false);
     }
-
-    // // Simulate connection process
-    // setTimeout(() => {
-    //   setConnectionState('verifying');
-
-    //   // Simulate signature verification
-    //   setTimeout(() => {
-    //     setConnectionState('connected');
-    //   }, 1500);
-    // }, 2000);
   };
 
   // Handle signature confirmation
-  const confirmSignature = (): void => {
-    if (!transaction || !wallet) return;
+  const confirmSignature = async (): Promise<void> => {
+    if (!transaction || !wallet || !partialSignature) return;
 
     // Mark as confirmed to prevent reset
     setIsConfirmed(true);
 
-    // Update signer card state immediately to signed
-    setSignerCards(prev =>
-      prev.map(card =>
-        card.signer === selectedSigner
-          ? { ...card, state: 'signed' as const, timestamp: new Date().toISOString() }
-          : card
-      )
-    );
+    // TODO: send signed PSBT to backend
+    const walletId = transaction.walletId;
+    const unsignedTransactionId = transaction.id;
 
-    // Update signing progress
-    setSigningProgress(prev => prev + 1);
+    const req = {
+      unsignedTransactionId: unsignedTransactionId,
+      masterFingerprint: partialSignature.masterFingerprint,
+      partialSignatures: partialSignature.signatures,
+    }
 
-    // Update transaction state
-    setTransaction(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        signatures: prev.signatures.map(sig =>
-          sig.signer === selectedSigner
-            ? { ...sig, status: 'signed' as const, timestamp: new Date().toISOString() }
-            : sig
-        ),
-      };
-    });
+    let res = null;
+    try {
+      res = await backendApi.submitPartialSignature(walletId, req);
+    } catch (error) {
+      console.error('Error submitting partial signature:', error);
+      // setIsModalOpen(false);
+      setConnectionState('error');
+      return;
+    }
 
-    // Close modal after a brief delay to allow state to update
-    setTimeout(() => {
-      setIsModalOpen(false);
-    }, 500);
+    console.log('Partial signature submitted:', res);
+
+
+    // Update signer cards
+    fetchTransactionSigners(transactionId);
+
+    setPartialSignature(null);
+    setIsModalOpen(false);
   };
 
   // If data is not loaded yet, show a loading state
