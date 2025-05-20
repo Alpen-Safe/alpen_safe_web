@@ -9,53 +9,16 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-
-// Types
-interface TransactionInput {
-  txid: string;
-  vout: number;
-  address: string;
-  amount: number;
-}
-
-interface TransactionOutput {
-  address: string;
-  amount: number;
-  label?: string;
-}
-
-interface FinalizedTransaction {
-  id: string;
-  walletId: string;
-  status: 'confirmed' | 'pending';
-  inputs: TransactionInput[];
-  outputs: TransactionOutput[];
-  fee: number;
-  txid: string;
-  confirmations: number;
-  timestamp: string;
-}
+import { TransactionData } from '@/lib/types';
 
 // Mock data
-const mockTransaction: FinalizedTransaction = {
+const mockTransaction: TransactionData = {
   id: 'tx-1',
   walletId: 'wallet-1',
   status: 'pending',
-  inputs: [
-    {
-      txid: '7f8e0d5a3b1c2e9f4a6b8c0d2e9f4a6b8c0d2e9f4a6b8c0d2e9f4a6b8c0d2e9f',
-      vout: 0,
-      address: 'bc1q83w5z7xd8nkj53hhxvqd6ys3pj0e6tzhkzx0tf',
-      amount: 0.25,
-    },
-    {
-      txid: '3a2b1c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t1u2v3w4x5y6z7a8b9c0d1e2f',
-      vout: 1,
-      address: 'bc1q83w5z7xd8nkj53hhxvqd6ys3pj0e6tzhkzx0tf',
-      amount: 0.15,
-    },
-  ],
-  outputs: [
+  amount: 0.1,
+  fee: 0.001,
+  recipients: [
     {
       address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
       amount: 0.1,
@@ -65,12 +28,24 @@ const mockTransaction: FinalizedTransaction = {
       address: 'bc1q83w5z7xd8nkj53hhxvqd6ys3pj0e6tzhkzx0tf',
       amount: 0.299,
       label: 'Change',
+      change: true,
     },
   ],
-  fee: 0.001,
-  txid: '1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t1u2v3w4x5y6z7a8b9c0d1e2f',
-  confirmations: 0,
-  timestamp: '2024-05-01T14:32:45Z',
+  signatures: [
+    {
+      signer: 'User 1',
+      status: 'signed',
+      timestamp: '2024-05-01T14:30:45Z',
+    }
+  ],
+  createdAt: '2024-05-01T14:32:45Z',
+  psbt: 'base64encodedpsbt',
+  txid: '1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t1u2v3w4x5y6z7a8b9c0d1e2f'
+};
+
+// For mock display purposes only - this would come from your backend in a real app
+const mockDisplayData = {
+  confirmations: 0
 };
 
 export default function FinalizeTransactionPage() {
@@ -80,7 +55,7 @@ export default function FinalizeTransactionPage() {
   const transactionId = params?.['tx-id'] as string;
 
   // State
-  const [transaction, setTransaction] = useState<FinalizedTransaction | null>(null);
+  const [transaction, setTransaction] = useState<TransactionData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Format BTC
@@ -93,16 +68,16 @@ export default function FinalizeTransactionPage() {
     return new Date(timestamp).toLocaleString();
   };
 
-  // Calculate total input amount
+  // Calculate total input amount - for display purposes only with mock data
   const calculateTotalInput = (): number => {
-    if (!transaction) return 0;
-    return transaction.inputs.reduce((sum, input) => sum + input.amount, 0);
+    // In a real app, this would use actual input data from the transaction
+    return transaction ? transaction.amount + transaction.fee : 0;
   };
 
   // Calculate total output amount
   const calculateTotalOutput = (): number => {
     if (!transaction) return 0;
-    return transaction.outputs.reduce((sum, output) => sum + output.amount, 0);
+    return transaction.recipients.reduce((sum, output) => sum + output.amount, 0);
   };
 
   // Truncate transaction ID
@@ -184,8 +159,8 @@ export default function FinalizeTransactionPage() {
             <AlertDescription>
               Your transaction has been successfully broadcast to the Bitcoin network and is
               awaiting confirmation.
-              {transaction.confirmations > 0 &&
-                ` Current confirmations: ${transaction.confirmations}`}
+              {mockDisplayData.confirmations > 0 &&
+                ` Current confirmations: ${mockDisplayData.confirmations}`}
             </AlertDescription>
           </Alert>
 
@@ -193,74 +168,26 @@ export default function FinalizeTransactionPage() {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-muted-foreground">Transaction ID</h3>
               <a
-                href={getMempoolUrl(transaction.txid)}
+                href={transaction.txid ? getMempoolUrl(transaction.txid) : '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center text-blue-600 dark:text-blue-400 hover:underline font-mono text-sm"
               >
-                {transaction.txid}
+                {transaction.txid || 'Pending...'}
                 <ExternalLink className="h-3 w-3 ml-1" />
               </a>
             </div>
 
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-muted-foreground">Timestamp</h3>
-              <span className="text-sm">{formatTimestamp(transaction.timestamp)}</span>
+              <span className="text-sm">{formatTimestamp(transaction.createdAt)}</span>
             </div>
           </div>
 
           <Separator />
 
           <div className="space-y-4">
-            <h3 className="text-lg font-medium">Inputs</h3>
-            <div className="border rounded-lg overflow-hidden">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-muted/50">
-                    <th className="py-3 px-4 text-left text-sm font-medium">Transaction ID</th>
-                    <th className="py-3 px-4 text-left text-sm font-medium">Vout</th>
-                    <th className="py-3 px-4 text-left text-sm font-medium">Address</th>
-                    <th className="py-3 px-4 text-right text-sm font-medium">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transaction.inputs.map((input, index) => (
-                    <tr key={index} className="border-t">
-                      <td className="py-3 px-4 text-sm font-mono break-all">
-                        <a
-                          href={getMempoolUrl(input.txid)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 dark:text-blue-400 hover:underline"
-                        >
-                          {truncateTxid(input.txid)}
-                        </a>
-                      </td>
-                      <td className="py-3 px-4 text-sm">{input.vout}</td>
-                      <td className="py-3 px-4 text-sm font-mono break-all">
-                        {input.address.substring(0, 8)}...
-                        {input.address.substring(input.address.length - 8)}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-right">
-                        {formatBitcoin(input.amount)} BTC
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="border-t bg-muted/50">
-                    <td colSpan={3} className="py-3 px-4 text-sm font-medium">
-                      Total Inputs
-                    </td>
-                    <td className="py-3 px-4 text-sm font-medium text-right">
-                      {formatBitcoin(calculateTotalInput())} BTC
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium">Outputs</h3>
+            <h3 className="text-lg font-medium">Transaction Summary</h3>
             <div className="border rounded-lg overflow-hidden">
               <table className="w-full">
                 <thead>
@@ -271,7 +198,7 @@ export default function FinalizeTransactionPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transaction.outputs.map((output, index) => (
+                  {transaction.recipients.map((output, index) => (
                     <tr key={index} className="border-t">
                       <td className="py-3 px-4 text-sm font-mono break-all">
                         {output.address.substring(0, 10)}...
@@ -311,7 +238,11 @@ export default function FinalizeTransactionPage() {
               <Button variant="outline">Return to Wallet</Button>
             </Link>
 
-            <a href={getMempoolUrl(transaction.txid)} target="_blank" rel="noopener noreferrer">
+            <a 
+              href={transaction.txid ? getMempoolUrl(transaction.txid) : '#'} 
+              target="_blank" 
+              rel="noopener noreferrer"
+            >
               <Button variant="secondary">
                 View on Block Explorer
                 <ExternalLink className="h-4 w-4 ml-2" />

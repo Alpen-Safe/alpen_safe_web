@@ -36,6 +36,7 @@ import { WalletType } from '@/lib/types';
 import { getWalletFingerprint, registerWallet, signPsbt } from '@/lib/hwi/hardware-wallet';
 import { NEXT_PUBLIC_NETWORK } from '@/lib/conf';
 import { HardwareWalletPolicy, SignatureResult } from '@/lib/hwi/interface';
+import { TransactionData, SignerStatus, TransactionStatus } from '@/lib/types';
 
 // Types
 interface WalletData {
@@ -48,29 +49,6 @@ interface WalletData {
   }>;
 }
 
-type TransactionStatus = 'pending' | 'signed' | 'broadcast' | 'cancelled' | 'confirmed' | 'failed';
-
-type SignerStatus = 'pending' | 'signed' | 'signing';
-
-interface TransactionData {
-  id: string;
-  walletId: string;
-  status: TransactionStatus;
-  amount: number;
-  fee: number;
-  recipients: Array<{
-    address: string;
-    amount: number;
-    label?: string;
-  }>;
-  signatures: Array<{
-    signer: string;
-    status: SignerStatus;
-    timestamp?: string;
-  }>;
-  createdAt: string;
-  psbt: string;
-}
 
 interface SignerCard {
   signer: string;
@@ -206,6 +184,7 @@ export default function TransactionConfirmationPage() {
       signatures: signers,
       psbt: transactionData.psbt_base64,
       createdAt: transactionData.created_at,
+      txid: null,
     };
 
     setTransaction(d);
