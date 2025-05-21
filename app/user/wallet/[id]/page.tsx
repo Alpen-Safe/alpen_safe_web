@@ -141,15 +141,14 @@ const mockWalletData: WalletData = {
   ],
 };
 
+const supabase = createClient();
+const supabaseData = new SupabaseData(supabase);
+const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
+
 export default function WalletDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const walletId = params?.id as string;
-
-  const supabase = createClient();
-  const supabaseData = new SupabaseData(supabase);
-
-  const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
 
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [isAddressCopied, setIsAddressCopied] = useState<boolean>(false);
