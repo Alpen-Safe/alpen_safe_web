@@ -204,7 +204,7 @@ class SupabaseData {
     const { data, error } = await this.supabase
       .from('unsigned_transactions')
       .select(
-        'id, wallet_id, created_at, is_complete, is_signing, is_broadcasted, is_cancelled, signatures_count, fee_base_currency_amount, fee_per_byte, total_spent, psbt_base64, transactions( id, transaction_id), unsigned_transaction_outputs ( amount, recipient_addresses ( address, label ) ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )'
+        'id, wallet_id, created_at, is_complete, is_signing, is_broadcasted, is_cancelled, signatures_count, fee_base_currency_amount, fee_per_byte, total_spent, psbt_base64, transactions( id, transaction_id, confirmed), unsigned_transaction_outputs ( amount, recipient_addresses ( address, label ) ), multi_sig_wallets ( user_signers ( public_keys ( id, device, label ) ) )'
       )
       .eq('id', transactionId)
       .single();

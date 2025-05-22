@@ -17,10 +17,7 @@ import { TransactionData } from '@/lib/types';
 import { fetchUnsignedTransactionData } from '@/lib/fetchers';
 
 
-// For mock display purposes only - this would come from your backend in a real app
-const mockDisplayData = {
-  confirmations: 0
-};
+
 
 const supabase = createClient();
 const supabaseData = new SupabaseData(supabase);
@@ -76,7 +73,7 @@ export default function FinalizeTransactionPage() {
 
     setTransaction(transactionData);
 
-    if (transactionData.status === 'broadcast') {
+    if (transactionData.status === 'broadcast' || transactionData.status === 'confirmed') {
       setIsLoading(false);
       return;
     }
@@ -198,13 +195,16 @@ export default function FinalizeTransactionPage() {
         <CardContent className="space-y-8">
           <Alert className="bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
             <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
-            <AlertTitle>Transaction Broadcast Successfully</AlertTitle>
-            <AlertDescription>
-              Your transaction has been successfully broadcast to the Bitcoin network and is
-              awaiting confirmation.
-              {mockDisplayData.confirmations > 0 &&
-                ` Current confirmations: ${mockDisplayData.confirmations}`}
-            </AlertDescription>
+            <AlertTitle>
+              {transaction.status === 'confirmed' 
+                ? 'Transaction Confirmed' 
+                : 'Transaction Broadcast Successfully'}
+            </AlertTitle>
+                          <AlertDescription>
+                {transaction.status === 'confirmed'
+                  ? 'Your transaction has been confirmed on the Bitcoin network.'
+                  : 'Your transaction has been successfully broadcast to the Bitcoin network and is awaiting confirmation.'}
+              </AlertDescription>
           </Alert>
 
           <div className="space-y-2">

@@ -37,6 +37,10 @@ export const fetchUnsignedTransactionData = async (transactionId: string, wallet
       status = 'cancelled';
     }
 
+    if (transactionData.transactions && transactionData.transactions.confirmed) {
+      status = 'confirmed';
+    }
+
     const amount = recipients.reduce((acc, recipient) => acc + recipient.amount, 0);
 
     const d = {
