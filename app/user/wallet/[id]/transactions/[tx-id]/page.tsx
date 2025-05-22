@@ -37,6 +37,7 @@ import { getWalletFingerprint, registerWallet, signPsbt } from '@/lib/hwi/hardwa
 import { NEXT_PUBLIC_NETWORK } from '@/lib/conf';
 import { HardwareWalletPolicy, SignatureResult } from '@/lib/hwi/interface';
 import { TransactionData, SignerStatus, TransactionStatus } from '@/lib/types';
+import { fetchUnsignedTransactionData } from '@/lib/fetchers';
 
 // Types
 interface WalletData {
@@ -150,42 +151,7 @@ export default function TransactionConfirmationPage() {
   }
 
   const fetchTransactionData = async (transactionId: string) => {
-    const transactionData = await supabaseData.getUnsignedTransactionDetails(transactionId);
-
-    const recipients = transactionData.unsigned_transaction_outputs.map(output => ({
-      address: output.recipient_addresses?.address || '',
-      amount: satsToCurrency(output.amount, 'BTC'),
-      label: output.recipient_addresses?.label || '',
-    }));
-
-    const signers = transactionData.multi_sig_wallets.user_signers.map(signer => ({
-      signer: signer.public_keys.label || signer.public_keys.device,
-      status: 'pending' as SignerStatus,
-    }));
-
-    let status: TransactionStatus = transactionData.is_complete ? 'signed' : 'pending';
-    if (transactionData.is_broadcasted) {
-      status = 'broadcast';
-    }
-
-    if (transactionData.is_cancelled) {
-      status = 'cancelled';
-    }
-
-    const amount = recipients.reduce((acc, recipient) => acc + recipient.amount, 0);
-
-    const d = {
-      id: transactionId,
-      walletId: walletId,
-      status: status,
-      amount: amount,
-      fee: satsToCurrency(transactionData.fee_base_currency_amount, 'BTC'),
-      recipients: recipients,
-      signatures: signers,
-      psbt: transactionData.psbt_base64,
-      createdAt: transactionData.created_at,
-      txid: null,
-    };
+    const d = await fetchUnsignedTransactionData(transactionId, walletId);
 
     setTransaction(d);
   };

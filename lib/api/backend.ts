@@ -75,6 +75,15 @@ type SubmitPartialSignatureResponse = {
   isComplete: boolean;
 };
 
+type BroadcastTransactionRequest = {
+  unsignedTransactionId: string;
+};
+
+type BroadcastTransactionResponse = {
+  txid: string;
+  isComplete: boolean;
+};
+
 class BackendApi extends BaseApi {
   private supabase: SupabaseClient<Database>;
   constructor({ baseUrl }: { baseUrl: string }) {
@@ -130,6 +139,12 @@ class BackendApi extends BaseApi {
   submitPartialSignature = (walletId: string, request: SubmitPartialSignatureRequest) =>
     this.post<SubmitPartialSignatureRequest, SubmitPartialSignatureResponse>(
       `/user/wallet/${walletId}/tx/submit-partial-signatures`,
+      request
+    );
+
+  broadcastTransaction = (walletId: string, request: BroadcastTransactionRequest) =>
+    this.post<BroadcastTransactionRequest, BroadcastTransactionResponse>(
+      `/user/wallet/${walletId}/tx/broadcast`,
       request
     );
 }

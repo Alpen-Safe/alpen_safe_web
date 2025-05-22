@@ -467,6 +467,7 @@ export type Database = {
           psbt_base64: string
           signatures_count: number
           total_spent: number
+          tx_id: number | null
           wallet_id: string
         }
         Insert: {
@@ -482,6 +483,7 @@ export type Database = {
           psbt_base64: string
           signatures_count?: number
           total_spent?: number
+          tx_id?: number | null
           wallet_id: string
         }
         Update: {
@@ -497,9 +499,17 @@ export type Database = {
           psbt_base64?: string
           signatures_count?: number
           total_spent?: number
+          tx_id?: number | null
           wallet_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "unsigned_transactions_tx_id_fkey"
+            columns: ["tx_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "unsigned_transactions_wallet_id_fkey"
             columns: ["wallet_id"]
@@ -669,8 +679,34 @@ export type Database = {
           },
         ]
       }
+      tx_signers: {
+        Row: {
+          unsigned_tx_id: string | null
+          xpub_id: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partial_signatures_unsigned_tx_id_fkey"
+            columns: ["unsigned_tx_id"]
+            isOneToOne: false
+            referencedRelation: "unsigned_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partial_signatures_xpub_id_fkey"
+            columns: ["xpub_id"]
+            isOneToOne: false
+            referencedRelation: "public_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      broadcast_tx: {
+        Args: { _unsigned_tx_id: string; _blockchain_txid: string }
+        Returns: undefined
+      }
       create_addresses: {
         Args: { _wallet_id: string; _addresses: Json }
         Returns: undefined

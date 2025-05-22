@@ -3,50 +3,28 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, ExternalLink } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ExternalLink, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { createClient } from '@/utils/supabase/client';
+import SupabaseData from '@/lib/supabase-data';
+import BackendApi from '@/lib/api/backend';
+import { NEXT_PUBLIC_BACKEND_URL } from '@/lib/conf';
 import { TransactionData } from '@/lib/types';
+import { fetchUnsignedTransactionData } from '@/lib/fetchers';
 
-// Mock data
-const mockTransaction: TransactionData = {
-  id: 'tx-1',
-  walletId: 'wallet-1',
-  status: 'pending',
-  amount: 0.1,
-  fee: 0.001,
-  recipients: [
-    {
-      address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
-      amount: 0.1,
-      label: 'Office Rent',
-    },
-    {
-      address: 'bc1q83w5z7xd8nkj53hhxvqd6ys3pj0e6tzhkzx0tf',
-      amount: 0.299,
-      label: 'Change',
-      change: true,
-    },
-  ],
-  signatures: [
-    {
-      signer: 'User 1',
-      status: 'signed',
-      timestamp: '2024-05-01T14:30:45Z',
-    }
-  ],
-  createdAt: '2024-05-01T14:32:45Z',
-  psbt: 'base64encodedpsbt',
-  txid: '1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t1u2v3w4x5y6z7a8b9c0d1e2f'
-};
 
 // For mock display purposes only - this would come from your backend in a real app
 const mockDisplayData = {
   confirmations: 0
 };
+
+const supabase = createClient();
+const supabaseData = new SupabaseData(supabase);
+const backendApi = new BackendApi({ baseUrl: NEXT_PUBLIC_BACKEND_URL });
 
 export default function FinalizeTransactionPage() {
   const router = useRouter();
@@ -57,6 +35,7 @@ export default function FinalizeTransactionPage() {
   // State
   const [transaction, setTransaction] = useState<TransactionData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Format BTC
   const formatBitcoin = (amount: number): string => {
@@ -90,18 +69,51 @@ export default function FinalizeTransactionPage() {
     return `https://mempool.space/tx/${txid}`;
   };
 
+  const broadcastTransactionIfNeeded = async (walletId: string, transactionId: string) => {
+    const transactionData = await fetchUnsignedTransactionData(transactionId, walletId);
+
+    console.log('Transaction data', transactionData);
+
+    setTransaction(transactionData);
+
+    if (transactionData.status === 'broadcast') {
+      setIsLoading(false);
+      return;
+    }
+
+    if (transactionData.status !== 'signed') {
+      setIsLoading(false);
+      setError('Transaction has not collected enough signatures');
+      return;
+    }
+
+    console.log('Broadcasting transaction', transactionId);
+
+    try {
+      const broadcastedTransaction = await backendApi.broadcastTransaction(walletId, {
+        unsignedTransactionId: transactionId,
+      });
+  
+      setIsLoading(false);
+      setTransaction({
+        ...transactionData,
+        status: 'broadcast',
+        txid: broadcastedTransaction.txid,
+      });
+
+      return broadcastedTransaction;
+    } catch (err) {
+      setIsLoading(false);
+      setError('Failed to broadcast transaction');
+      console.error('Broadcast error:', err);
+      return null;
+    }
+  }
+
   // Simulate loading transaction data
   useEffect(() => {
     if (walletId && transactionId) {
-      // Simulate API fetch
-      setTimeout(() => {
-        setTransaction({
-          ...mockTransaction,
-          id: transactionId,
-          walletId: walletId,
-        });
-        setIsLoading(false);
-      }, 1000);
+      broadcastTransactionIfNeeded(walletId, transactionId);
     }
   }, [walletId, transactionId]);
 
@@ -113,6 +125,37 @@ export default function FinalizeTransactionPage() {
           <div className="animate-spin h-8 w-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-muted-foreground">Broadcasting transaction...</p>
         </div>
+      </div>
+    );
+  }
+
+  // Show error if there is one
+  if (error) {
+    return (
+      <div className="space-y-8">
+        <div className="flex items-center gap-3">
+          <Link href={`/user/wallet/${walletId}`}>
+            <Button variant="outline" size="icon">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          </Link>
+          <h1 className="text-2xl md:text-3xl font-bold">Transaction Error</h1>
+        </div>
+
+        <Card>
+          <CardContent className="pt-6">
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Transaction Failed</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          </CardContent>
+          <CardFooter className="border-t p-6">
+            <Link href={`/user/wallet/${walletId}`}>
+              <Button>Return to Wallet</Button>
+            </Link>
+          </CardFooter>
+        </Card>
       </div>
     );
   }

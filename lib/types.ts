@@ -31,4 +31,5 @@ export interface TransactionData {
   }>;
   createdAt: string;
   psbt: string;
+  signaturesCount: number;
 }
