@@ -1,8 +1,15 @@
-import Image from "next/image";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Lock, Users, ArrowRight, ChevronRight } from "lucide-react";
+import Image from 'next/image';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Shield, Lock, Users, ArrowRight, ChevronRight } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -15,7 +22,8 @@ export default function Home() {
             <span className="text-blue-600 dark:text-blue-400"> Alpen</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-md">
-            Institutional-grade multi-signature wallets that give you complete control over your Bitcoin assets.
+            Institutional-grade multi-signature wallets that give you complete control over your
+            Bitcoin assets.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 pt-4">
             <Button size="lg" className="font-medium">
@@ -70,7 +78,8 @@ export default function Home() {
         <div className="text-center space-y-4">
           <h2 className="text-3xl font-bold">Why Choose Alpen</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Alpen combines the security of multi-signature technology with an intuitive user experience.
+            Alpen combines the security of multi-signature technology with an intuitive user
+            experience.
           </p>
         </div>
 
@@ -84,7 +93,8 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Require multiple approvals for transactions, eliminating single points of failure and protecting against theft.
+                Require multiple approvals for transactions, eliminating single points of failure
+                and protecting against theft.
               </p>
             </CardContent>
           </Card>
@@ -98,7 +108,8 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Share wallet access with trusted partners, family members, or team members with customizable permissions.
+                Share wallet access with trusted partners, family members, or team members with
+                customizable permissions.
               </p>
             </CardContent>
           </Card>
@@ -112,7 +123,8 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Maintain complete control of your private keys. Your bitcoin is always yours, never held by a third party.
+                Maintain complete control of your private keys. Your bitcoin is always yours, never
+                held by a third party.
               </p>
             </CardContent>
           </Card>
@@ -142,7 +154,8 @@ export default function Home() {
           <Card>
             <CardContent className="pt-6">
               <p className="italic text-muted-foreground mb-4">
-                "Alpen has completely transformed how our company manages Bitcoin treasury reserves. The multi-sig setup gives us the perfect balance of security and accessibility."
+                "Alpen has completely transformed how our company manages Bitcoin treasury reserves.
+                The multi-sig setup gives us the perfect balance of security and accessibility."
               </p>
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900" />
@@ -157,7 +170,9 @@ export default function Home() {
           <Card>
             <CardContent className="pt-6">
               <p className="italic text-muted-foreground mb-4">
-                "As a family office, we needed a solution that allows multiple stakeholders to participate in securing our Bitcoin holdings. Alpen delivered exactly what we needed."
+                "As a family office, we needed a solution that allows multiple stakeholders to
+                participate in securing our Bitcoin holdings. Alpen delivered exactly what we
+                needed."
               </p>
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900" />

@@ -1,8 +1,4 @@
-export default function DebugLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function DebugLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background p-4">
       <div className="mb-4">
@@ -12,4 +8,4 @@ export default function DebugLayout({
       {children}
     </div>
   );
-} 
+}

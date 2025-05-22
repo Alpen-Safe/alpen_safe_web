@@ -1,19 +1,35 @@
-"use client"
+'use client';
 
-import React, { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { CheckCircle2, ArrowRight, Download, Copy, ClipboardCheck, Shield, Info, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import SupabaseData from "@/lib/supabase-data";
-import { createClient } from "@/utils/supabase/client";
+import React, { useEffect, useState } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import {
+  CheckCircle2,
+  ArrowRight,
+  Download,
+  Copy,
+  ClipboardCheck,
+  Shield,
+  Info,
+  AlertCircle,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import SupabaseData from '@/lib/supabase-data';
+import { createClient } from '@/utils/supabase/client';
 
 interface Signer {
   device: string;
@@ -39,25 +55,25 @@ export default function WalletSuccessPage() {
   const [progress, setProgress] = useState(100);
   const [copyState, setCopyState] = useState({
     address: false,
-    xpub: false
+    xpub: false,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Mock wallet data - in a real app, this would come from the previous step or API
   const [walletInfo, setWalletInfo] = useState<WalletInfo>({
-    name: "",
-    scheme: "",
-    walletAddress: "",
-    recoveryFile: "",
+    name: '',
+    scheme: '',
+    walletAddress: '',
+    recoveryFile: '',
     signers: [],
-    alpenRecoveryKey: ""
+    alpenRecoveryKey: '',
   });
 
   useEffect(() => {
     fetchWalletData();
   }, [walletId]);
-  
+
   const fetchWalletData = async () => {
     try {
       setIsLoading(true);
@@ -67,14 +83,14 @@ export default function WalletSuccessPage() {
 
       const scheme = `${walletData.m}-of-${walletData.n}`;
       const recoveryFile = 'company-treasury-backup-2025-03-23.json';
-      const signers = walletData.user_signers.map((signer) => ({
+      const signers = walletData.user_signers.map(signer => ({
         device: signer.public_keys.device,
-        publicKey: signer.public_keys.xpub
+        publicKey: signer.public_keys.xpub,
       }));
 
       const alpenRecoveryKey = walletData.server_signers_limited[0].xpub as string;
       const walletAddress = walletData.addresses[0].address as string;
-  
+
       setWalletInfo({
         name: walletData.name,
         scheme: scheme,
@@ -90,30 +106,30 @@ export default function WalletSuccessPage() {
       setIsLoading(false);
     }
   };
-  
+
   // Handle copy to clipboard
   const handleCopy = (text: string, type: string) => {
     navigator.clipboard.writeText(text).then(() => {
       setCopyState({
         ...copyState,
-        [type]: true
+        [type]: true,
       });
-      
+
       // Reset copy state after 2 seconds
       setTimeout(() => {
         setCopyState({
           ...copyState,
-          [type]: false
+          [type]: false,
         });
       }, 2000);
     });
   };
-  
+
   // Mock function to download recovery file
   const downloadRecoveryFile = () => {
-    alert("In a real app, this would download a recovery file with wallet information");
+    alert('In a real app, this would download a recovery file with wallet information');
   };
-  
+
   return (
     <div className="max-w-3xl mx-auto py-8">
       {isLoading ? (
@@ -140,10 +156,11 @@ export default function WalletSuccessPage() {
             </div>
             <h1 className="text-3xl font-bold">Wallet Created Successfully!</h1>
             <p className="text-muted-foreground max-w-md mx-auto">
-              Your {walletInfo.scheme} multi-signature Bitcoin wallet "{walletInfo.name}" is now ready to use.
+              Your {walletInfo.scheme} multi-signature Bitcoin wallet "{walletInfo.name}" is now
+              ready to use.
             </p>
           </div>
-          
+
           {/* Wallet initialization progress */}
           {progress < 100 ? (
             <Card className="mb-8">
@@ -154,7 +171,8 @@ export default function WalletSuccessPage() {
                 </div>
                 <Progress value={progress} className="h-2" />
                 <p className="text-sm text-muted-foreground">
-                  Your wallet is being initialized on the Bitcoin network. This may take a few minutes.
+                  Your wallet is being initialized on the Bitcoin network. This may take a few
+                  minutes.
                 </p>
               </CardContent>
             </Card>
@@ -167,7 +185,7 @@ export default function WalletSuccessPage() {
               </AlertDescription>
             </Alert>
           )}
-          
+
           {/* Wallet details */}
           <div className="space-y-8">
             <Card>
@@ -183,20 +201,18 @@ export default function WalletSuccessPage() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Signature Scheme</p>
-                    <p className="font-medium">
-                      {walletInfo.scheme} Multi-Signature
-                    </p>
+                    <p className="font-medium">{walletInfo.scheme} Multi-Signature</p>
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label className="text-sm">Receive Address</Label>
                   <div className="flex items-center gap-2">
                     <div className="flex-1 p-3 bg-muted/30 border rounded-md text-sm font-mono overflow-x-auto">
                       {walletInfo.walletAddress}
                     </div>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       size="icon"
                       onClick={() => handleCopy(walletInfo.walletAddress, 'address')}
                     >
@@ -208,12 +224,13 @@ export default function WalletSuccessPage() {
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    This is your wallet's first address. You can generate additional addresses in the wallet dashboard.
+                    This is your wallet's first address. You can generate additional addresses in
+                    the wallet dashboard.
                   </p>
                 </div>
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardHeader>
                 <CardTitle>Wallet Security</CardTitle>
@@ -237,8 +254,8 @@ export default function WalletSuccessPage() {
                             <div className="flex-1 p-3 bg-muted/30 border rounded-md text-xs font-mono overflow-x-auto">
                               {signer.publicKey}
                             </div>
-                            <Button 
-                              variant="outline" 
+                            <Button
+                              variant="outline"
                               size="icon"
                               onClick={() => handleCopy(signer.publicKey, 'xpub')}
                             >
@@ -251,12 +268,15 @@ export default function WalletSuccessPage() {
                           </div>
                         </div>
                       ))}
-                      
+
                       <Separator className="my-4" />
-                      
+
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900">
+                          <Badge
+                            variant="outline"
+                            className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900"
+                          >
                             Alpen Recovery Key
                           </Badge>
                         </div>
@@ -264,8 +284,8 @@ export default function WalletSuccessPage() {
                           <div className="flex-1 p-3 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-md text-xs font-mono overflow-x-auto">
                             {walletInfo.alpenRecoveryKey}
                           </div>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             size="icon"
                             onClick={() => handleCopy(walletInfo.alpenRecoveryKey, 'xpub')}
                           >
@@ -284,10 +304,11 @@ export default function WalletSuccessPage() {
                       <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                       <AlertTitle>Important Backup Information</AlertTitle>
                       <AlertDescription>
-                        Download and securely store your wallet recovery information. This file contains extended public keys and wallet configuration.
+                        Download and securely store your wallet recovery information. This file
+                        contains extended public keys and wallet configuration.
                       </AlertDescription>
                     </Alert>
-                    
+
                     <Card className="border-dashed">
                       <CardContent className="p-6">
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -309,7 +330,7 @@ export default function WalletSuccessPage() {
                         </div>
                       </CardContent>
                     </Card>
-                    
+
                     <div className="p-4 border rounded-lg bg-muted/30 space-y-3">
                       <div className="flex items-start gap-2">
                         <Info className="h-4 w-4 mt-0.5" />
@@ -328,7 +349,7 @@ export default function WalletSuccessPage() {
               </CardContent>
             </Card>
           </div>
-          
+
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-4 mt-8">
             <Button variant="outline" className="flex-1">
@@ -337,7 +358,7 @@ export default function WalletSuccessPage() {
             <Button variant="outline" className="flex-1">
               Receive Bitcoin
             </Button>
-            <Button className="flex-1" onClick={() => router.push("/user")}>
+            <Button className="flex-1" onClick={() => router.push('/user')}>
               Go to Dashboard
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>

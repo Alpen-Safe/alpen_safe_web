@@ -1,4 +1,4 @@
-import { Check, LucideIcon } from "lucide-react";
+import { Check, LucideIcon } from 'lucide-react';
 
 export interface Step {
   label: string;
@@ -11,7 +11,7 @@ interface ProgressStepsProps {
   className?: string;
 }
 
-export function ProgressSteps({ steps, currentStep, className = "" }: ProgressStepsProps) {
+export function ProgressSteps({ steps, currentStep, className = '' }: ProgressStepsProps) {
   // Calculate progress percentage
   const progressPercentage = ((currentStep * 2 - 1) / (steps.length * 2)) * 100;
 
@@ -21,14 +21,14 @@ export function ProgressSteps({ steps, currentStep, className = "" }: ProgressSt
       <div className="flex items-center relative">
         {/* Line that runs through all steps */}
         <div className="absolute left-0 right-0 h-1 bg-muted" style={{ top: '12px' }}></div>
-        <div 
-          className="absolute left-0 h-1 bg-blue-600 transition-all duration-300 ease-in-out" 
-          style={{ 
-            top: '12px', 
-            width: `${progressPercentage}%`
+        <div
+          className="absolute left-0 h-1 bg-blue-600 transition-all duration-300 ease-in-out"
+          style={{
+            top: '12px',
+            width: `${progressPercentage}%`,
           }}
         ></div>
-        
+
         {/* Steps */}
         {steps.map((step, index) => {
           const isComplete = index < currentStep - 1;
@@ -37,9 +37,13 @@ export function ProgressSteps({ steps, currentStep, className = "" }: ProgressSt
 
           return (
             <div key={index} className="flex-1 flex flex-col items-center relative z-10">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                isComplete || isCurrent ? "bg-blue-600 text-white" : "bg-muted text-muted-foreground"
-              }`}>
+              <div
+                className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                  isComplete || isCurrent
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-muted text-muted-foreground'
+                }`}
+              >
                 {isComplete ? (
                   <Check className="h-3 w-3" />
                 ) : isCurrent ? (
@@ -55,4 +59,4 @@ export function ProgressSteps({ steps, currentStep, className = "" }: ProgressSt
       </div>
     </div>
   );
-} 
+}
