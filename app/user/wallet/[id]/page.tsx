@@ -218,29 +218,16 @@ export default function WalletDetailsPage() {
     const uiTransactions = [] as Array<Transaction>;
 
     walletTransactions.forEach(tx => {
-      // Add input transaction if present
-      if (tx.input_value > 0) {
-        uiTransactions.push({
-          id: `${tx.transaction_id}-input`,
-          txid: tx.transaction_id,
-          type: 'outgoing',
-          amount: satsToCurrency(tx.input_value, 'BTC'),
-          confirmed: tx.confirmed,
-          timestamp: tx.confirmed_at || tx.created_at,
-        });
-      }
-
-      // Add output transaction if present
-      if (tx.output_value > 0) {
-        uiTransactions.push({
-          id: `${tx.transaction_id}-output`,
-          txid: tx.transaction_id,
-          type: 'incoming',
-          amount: satsToCurrency(tx.output_value, 'BTC'),
-          confirmed: tx.confirmed,
-          timestamp: tx.confirmed_at || tx.created_at,
-        });
-      }
+      const amount = tx.output_value - tx.input_value;
+      const type = amount > 0 ? 'incoming' : 'outgoing';
+      uiTransactions.push({
+        id: tx.transaction_id,
+        txid: tx.transaction_id,
+        type: type,
+        amount: satsToCurrency(amount, 'BTC'),
+        confirmed: tx.confirmed,
+        timestamp: tx.confirmed_at || tx.created_at,
+      });
     });
 
     setWallet(currentWallet => ({
