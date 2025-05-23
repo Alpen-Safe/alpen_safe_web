@@ -183,6 +183,30 @@ export type Database = {
           },
         ]
       }
+      prices: {
+        Row: {
+          created_at: string | null
+          currency_symbol: string
+          fiat_currency: string
+          price: number
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          currency_symbol: string
+          fiat_currency: string
+          price: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          currency_symbol?: string
+          fiat_currency?: string
+          price?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       public_keys: {
         Row: {
           account_node_derivation_path: string
@@ -762,6 +786,14 @@ export type Database = {
           input_value: number
           output_value: number
         }[]
+      }
+      get_tx_input_value: {
+        Args: { _transaction_id: string }
+        Returns: number
+      }
+      get_tx_output_value: {
+        Args: { _transaction_id: string }
+        Returns: number
       }
       get_wallet_data: {
         Args: { _wallet_id: string }

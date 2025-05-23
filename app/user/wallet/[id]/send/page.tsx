@@ -109,8 +109,8 @@ export default function SendTransactionPage() {
       const walletDataExtended = {
         id: walletId,
         name: walletData.name,
-        balance: satsToCurrency(walletBalance.balance, 'BTC'),
-        value: satsToCurrency(walletBalance.balance, 'USD'),
+        balance: await satsToCurrency(walletBalance.balance, 'BTC'),
+        value: await satsToCurrency(walletBalance.balance, 'USD'),
         scheme: `${walletData.m} of ${walletData.n}`,
         signers: signers,
       };
@@ -196,11 +196,11 @@ export default function SendTransactionPage() {
       setIsCreatingTransaction(true);
 
       const request = {
-        receivers: recipients.map(recipient => ({
+        receivers: await Promise.all(recipients.map(async recipient => ({
           address: recipient.address,
-          value: currencyToSats(parseFloat(recipient.amount), bitcoinDenomination),
+          value: await currencyToSats(parseFloat(recipient.amount), bitcoinDenomination),
           label: recipient.label,
-        })),
+        }))),
         feePerByte: parseInt(feePerByte),
       };
 

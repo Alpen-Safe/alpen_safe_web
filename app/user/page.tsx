@@ -31,14 +31,14 @@ type Wallet = {
   lastActivity: string;
 };
 
+const supabase = createClient();
+const supabaseData = new SupabaseData(supabase);
+
 export default function ProtectedPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-
-  const supabase = createClient();
-  const supabaseData = new SupabaseData(supabase);
 
   useEffect(() => {
     async function loadUserAndWallets() {
@@ -58,25 +58,26 @@ export default function ProtectedPage() {
         const wallets = await supabaseData.getUserWallets();
         console.log('user wallets', wallets);
 
-        const walletBalances = await Promise.all(
-          wallets.map(async wallet => {
-            const balance = await supabaseData.getWalletBalance(wallet.id);
-            return {
-              id: wallet.id,
-              balance: balance.balance,
-            };
-          })
-        );
+        const balancePromises = wallets.map(async wallet => {
+          const balance = await supabaseData.getWalletBalance(wallet.id);
+          return {
+            id: wallet.id,
+            balance: balance.balance,
+          };
+        });
 
-        const lastWalletActivity = await Promise.all(
-          wallets.map(async wallet => {
-            const lastActivity = await supabaseData.getLastWalletActivity(wallet.id);
-            return {
-              id: wallet.id,
-              lastActivity: lastActivity,
-            };
-          })
-        );
+        const lastActivityPromises = wallets.map(async wallet => {
+          const lastActivity = await supabaseData.getLastWalletActivity(wallet.id);
+          return {
+            id: wallet.id,
+            lastActivity: lastActivity,
+          };
+        });
+
+        const [walletBalances, lastWalletActivity] = await Promise.all([
+          Promise.all(balancePromises),
+          Promise.all(lastActivityPromises)
+        ]);
 
         const walletDataExtended = wallets.map(wallet => ({
           ...wallet,
@@ -86,12 +87,12 @@ export default function ProtectedPage() {
             wallet.created_at,
         }));
 
-        const walletData = walletDataExtended
-          .map(wallet => ({
+        const walletDataWithCurrency = await Promise.all(
+          walletDataExtended.map(async wallet => ({
             id: wallet.id,
             name: wallet.name,
-            balance: satsToCurrency(wallet.balance, 'BTC'),
-            value: satsToCurrency(wallet.balance, 'USD'),
+            balance: await satsToCurrency(wallet.balance, 'BTC'),
+            value: await satsToCurrency(wallet.balance, 'USD'),
             scheme: `${wallet.m} of ${wallet.n}`,
             signers: wallet.user_signers.map(signer => ({
               name: signer.public_keys.label || signer.public_keys.device,
@@ -101,6 +102,9 @@ export default function ProtectedPage() {
             createdAt: wallet.created_at,
             lastActivity: wallet.lastActivity,
           }))
+        );
+
+        const walletData = walletDataWithCurrency
           .sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime());
 
         console.log('walletData', walletData);

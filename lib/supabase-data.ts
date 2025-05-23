@@ -234,6 +234,22 @@ class SupabaseData {
     return data;
   }
 
+  async getCurrentPrice(currencySymbol: string, fiatCurrency: string) {
+    const { data, error } = await this.supabase
+      .from('prices')
+      .select('price')
+      .eq('currency_symbol', currencySymbol)
+      .eq('fiat_currency', fiatCurrency)
+      .single();
+
+    if (error) {
+      console.error('Error fetching current price:', error);
+      throw error;
+    }
+
+    return data.price;
+  }
+
   // TODO: This will only work with the new view if we restrict the multi sig wallet to unique master fingerprints
   // async getTxSignaturesCount(transactionId: string) {
   //   const { data, error } = await this.supabase

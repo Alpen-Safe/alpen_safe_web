@@ -17,11 +17,11 @@ const supabaseData = new SupabaseData(supabase);
 export const fetchUnsignedTransactionData = async (transactionId: string, walletId: string) => {
     const transactionData = await supabaseData.getUnsignedTransactionDetails(transactionId);
 
-    const recipients = transactionData.unsigned_transaction_outputs.map(output => ({
+    const recipients = await Promise.all(transactionData.unsigned_transaction_outputs.map(async output => ({
       address: output.recipient_addresses?.address || '',
-      amount: satsToCurrency(output.amount, 'BTC'),
+      amount: await satsToCurrency(output.amount, 'BTC'),
       label: output.recipient_addresses?.label || '',
-    }));
+    })));
 
     const signers = transactionData.multi_sig_wallets.user_signers.map(signer => ({
       signer: signer.public_keys.label || signer.public_keys.device,
@@ -42,13 +42,14 @@ export const fetchUnsignedTransactionData = async (transactionId: string, wallet
     }
 
     const amount = recipients.reduce((acc, recipient) => acc + recipient.amount, 0);
+    const fee = await satsToCurrency(transactionData.fee_base_currency_amount, 'BTC');
 
     const d = {
       id: transactionId,
       walletId: walletId,
       status: status,
       amount: amount,
-      fee: satsToCurrency(transactionData.fee_base_currency_amount, 'BTC'),
+      fee: fee,
       recipients: recipients,
       signatures: signers,
       psbt: transactionData.psbt_base64,

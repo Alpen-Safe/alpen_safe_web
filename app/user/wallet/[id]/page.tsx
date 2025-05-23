@@ -173,11 +173,15 @@ export default function WalletDetailsPage() {
   const fetchWalletBalance = async () => {
     const walletBalance = await supabaseData.getWalletBalance(walletId);
 
+    // Convert values outside the setState callback
+    const balanceInBTC = await satsToCurrency(walletBalance.balance, 'BTC');
+    const valueInUSD = await satsToCurrency(walletBalance.balance, 'USD');
+
     // Update only balance-related properties
     setWallet(currentWallet => ({
       ...currentWallet,
-      balance: satsToCurrency(walletBalance.balance, 'BTC'),
-      value: satsToCurrency(walletBalance.balance, 'USD'),
+      balance: balanceInBTC,
+      value: valueInUSD,
     }));
 
     console.log('Balance updated', walletBalance);
@@ -217,18 +221,18 @@ export default function WalletDetailsPage() {
 
     const uiTransactions = [] as Array<Transaction>;
 
-    walletTransactions.forEach(tx => {
+    for (const tx of walletTransactions) {
       const amount = tx.output_value - tx.input_value;
       const type = amount > 0 ? 'incoming' : 'outgoing';
       uiTransactions.push({
         id: tx.transaction_id,
         txid: tx.transaction_id,
         type: type,
-        amount: satsToCurrency(Math.abs(amount), 'BTC'), // the UI will display the minus sign for outgoing transactions
+        amount: await satsToCurrency(Math.abs(amount), 'BTC'), // the UI will display the minus sign for outgoing transactions
         confirmed: tx.confirmed,
         timestamp: tx.confirmed_at || tx.created_at,
       });
-    });
+    }
 
     setWallet(currentWallet => ({
       ...currentWallet,
