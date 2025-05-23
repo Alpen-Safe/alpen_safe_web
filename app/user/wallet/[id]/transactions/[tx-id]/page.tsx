@@ -30,7 +30,7 @@ import {
 import { createClient } from '@/utils/supabase/client';
 import SupabaseData from '@/lib/supabase-data';
 import BackendApi from '@/lib/api/backend';
-import { NEXT_PUBLIC_BACKEND_URL, HARDWARE_WALLETS } from '@/lib/conf';
+import { NEXT_PUBLIC_BACKEND_URL, SUPPORTED_HARDWARE_WALLETS } from '@/lib/conf';
 import { satsToCurrency } from '@/lib/utils';
 import { WalletType } from '@/lib/types';
 import { getWalletFingerprint, registerWallet, signPsbt } from '@/lib/hwi/hardware-wallet';
@@ -600,7 +600,7 @@ export default function TransactionConfirmationPage() {
                   <SelectValue placeholder="Select device type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {HARDWARE_WALLETS.map(device => (
+                  {SUPPORTED_HARDWARE_WALLETS.map(device => (
                     <SelectItem key={device.id} value={device.id}>
                       {device.name}
                     </SelectItem>

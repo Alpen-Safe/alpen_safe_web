@@ -58,7 +58,7 @@ import { NEXT_PUBLIC_NETWORK, NEXT_PUBLIC_BACKEND_URL } from '@/lib/conf';
 import { WalletType } from '@/lib/types';
 import { exportPublicKey, getXPubDerivationPath } from '@/lib/hwi/hardware-wallet';
 import BackendApi from '@/lib/api/backend';
-import { HARDWARE_WALLETS } from '@/lib/conf';
+import { SUPPORTED_HARDWARE_WALLETS } from '@/lib/conf';
 
 // Define types
 type SignatureScheme = '2of3' | '3of5';
@@ -657,7 +657,7 @@ export default function CreateWalletPage() {
                   <SelectValue placeholder="Select device type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {HARDWARE_WALLETS.map(device => (
+                  {SUPPORTED_HARDWARE_WALLETS.map(device => (
                     <SelectItem key={device.id} value={device.id}>
                       {device.name}
                     </SelectItem>
