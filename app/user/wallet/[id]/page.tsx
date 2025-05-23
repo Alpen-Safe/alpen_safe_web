@@ -224,7 +224,7 @@ export default function WalletDetailsPage() {
         id: tx.transaction_id,
         txid: tx.transaction_id,
         type: type,
-        amount: satsToCurrency(amount, 'BTC'),
+        amount: satsToCurrency(Math.abs(amount), 'BTC'), // the UI will display the minus sign for outgoing transactions
         confirmed: tx.confirmed,
         timestamp: tx.confirmed_at || tx.created_at,
       });
